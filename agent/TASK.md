@@ -1,253 +1,250 @@
-# Task D0 — Research freeze: source registry, snapshots, validator
+# Task D1 — Source acquisition
 
 ## Objective
 
-Produce the machine-readable, content-addressed **source registry** that freezes, for every dataset
-source considered for Dataset v1: identity, official location, frozen version state, access method,
-and license / redistribution / transfer status — together with dated, integrity-checked snapshots of
-each selected source's landing page and terms page. **No dataset image payloads are acquired in D0.**
+Download the raw payloads of the three D0-selected sources into `data/raw/<id>/`, exactly as the
+frozen `spec/sources.yaml` describes them, with resumable transfers, `.part` + atomic rename,
+per-file integrity hashes and timestamps, and machine-readable download receipts. `data/raw/` is
+created once and is immutable thereafter.
 
-Scope is exactly the four D0 hard gates in `spec/acceptance.yaml`:
-
-1. every selected source has canonical name, official URL, access date and version state;
-2. license status is explicit; `UNKNOWN` stays `UNKNOWN`;
-3. commercial / derivative / redistribution / transfer fields exist;
-4. no selected source depends only on a Kaggle mirror.
-
-Do **not** implement acquisition, decoding, manifests, image hashing, or any later-stage logic.
+Scope is exactly the five D1 hard gates in `spec/acceptance.yaml`. Do **not** decode or validate
+image content, build parquet manifests, normalize metadata, or compute perceptual hashes — those are
+D2/D3/D4.
 
 ## Inputs
 
-- `docs/deep-research-report.md` — authoritative for source selection, roles, DOIs, URLs and license
-  findings. Relevant sections: "Verified source, hair-specific and licensing audit" (the identity /
-  paper / access / licensing tables), "Critical redistribution matrix", "Final technical decisions"
-  items 1–3 and 28, "Reproducible source commands".
-- `docs/contract.pdf` — Stage-1 scope ("Сбор дерматоскопических изображений из открытых источников",
-  "Отсутствие дубликатов и повреждённых изображений") and full transfer of intellectual-property
-  rights to the customer (clause 5). D0 implication: per-source `redistribute_source_images` and
-  `transfer_prepared_dataset` status must be explicit, because the deliverable transfers rights only
-  over project-created artifacts — never over upstream image licenses.
-- `spec/acceptance.yaml` — `stages.D0`, `global` (D0 is unaffected by `precommit.pseudo_high_gate`).
-- `agent/STATE.json`.
-- **Appendix A of this task** — the authoritative source facts to encode, each traceable to
-  `docs/deep-research-report.md`.
-- Live official source pages — for snapshot capture only (`make audit-sources`).
+- `spec/sources.yaml` — the frozen source registry. D1 reads it; it is authoritative for source
+  identity, `official_url`, `access.methods[]` (`type`, `url`, `selected`, `requires_registration`),
+  `version`, and `evidence`. Acquire every source with `selected: true` (`siim_isic_2020`,
+  `hossain_hair_masks_v2`, `derm12345`); ignore `selected: false` entries.
+- `reports/source_snapshots/**` — D0 evidence (landing/terms snapshots, the official SIIM-ISIC 2020
+  425-row training-duplicate CSV, `source_registry.sha256`). Read-only. The duplicate CSV stays D0
+  evidence; do **not** copy it into `data/raw/`.
+- `docs/deep-research-report.md` — "Reproducible source commands", "Scripts" table row
+  `01_download_sources.py`, "Final technical decisions" #1–2, and the expected payload facts
+  (33,126 SIIM-ISIC 2020 training JPEGs; Hossain v2 = 500 images + 500 binary masks; DERM12345 =
+  12,345 dermoscopic JPEGs).
+- `scripts/source_registry.py` — reuse `canonical_sha256` / `load_json_yaml` for the D1 idempotency
+  signature; do not modify this file.
+- Appendix A of this task — the per-source acquisition plan.
+- Live official endpoints (network) — for `make acquire-d1` only.
 
 ## Allowed edits
 
-- `scripts/**` — registry loader / normalizer / validator; `scripts/data/00_audit_sources.py`
-  (snapshot + receipt capture).
-- `tests/**`.
-- `spec/sources.yaml` — **create and populate**. This task explicitly authorizes Codex to author
-  this one file under `spec/`; its schema and values must conform to Appendix A and
-  `docs/deep-research-report.md`.
-- `configs/**` — only if a config/loader file is genuinely needed.
-- `Makefile`, `pyproject.toml`, `uv.lock`.
-- `reports/source_snapshots/**` (generated), including `reports/source_snapshots/source_registry.sha256`.
+- `scripts/data/01_download_sources.py` — the acquisition tool (adapters, resume, retry, receipts).
+- `scripts/data/**`, `scripts/**` — supporting modules only (not `scripts/source_registry.py`,
+  not `scripts/data/00_audit_sources.py`).
+- `tests/**` — offline D1 coverage.
+- `configs/acquisition.yaml` (+ a schema if useful) — retry/timeout/chunk knobs and the
+  expected-payload facts.
+- `Makefile` — targets `test-d1`, `acquire-d1`, `verify-d1`.
+- `pyproject.toml`, `uv.lock` — only if a pinned dependency is genuinely required (e.g. a pinned
+  `isic-cli`; never a floating `latest`).
+- `data/raw/<id>/**` — **create-once payload only** (see Hard invariants).
+- `reports/download_receipts/**` (generated).
+- `reports/source_snapshots/isic_collections.txt` (generated by the collection-identity recheck).
 - `agent/RESULT.md`.
 
 ## Forbidden edits
 
 - `CLAUDE.md`, `AGENTS.md` (a.k.a. `CODEX.md`).
-- `spec/acceptance.yaml`, `spec/unresolved.yaml`, `docs/UNRESOLVED.md`.
-- `docs/deep-research-report.md`, `docs/contract.pdf`, `docs/architecture.md`.
-- `agent/TASK.md`, `agent/STATE.json`, `agent/AUDIT_D0.md`, `agent/*TEMPLATE*.md`.
-- Anything under `data/`. No image payloads anywhere in the tree.
+- `spec/**` (including `spec/sources.yaml` — the D0 freeze), `docs/**`.
+- `agent/TASK.md`, `agent/REVIEW.md`, `agent/STATE.json`, `agent/AUDIT_D0.md`, `agent/*TEMPLATE*.md`.
+- D0 tooling/artifacts: `scripts/source_registry.py`, `scripts/data/00_audit_sources.py`,
+  `configs/source_registry.schema.json`, `reports/source_snapshots/**` except the new
+  `isic_collections.txt`.
+- Any modification, deletion, re-write, or re-permission of a file already completed under
+  `data/raw/` — completed raw files are immutable.
 
 ## Required implementation
 
-1. **Registry schema.** Define an explicit, validated schema for `spec/sources.yaml`. Each source
-   entry carries at least:
-   - `key` (namespaced slug, e.g. `isic2020`), `canonical_name`, `official_name`
-   - `selected` (bool); `roles` (list ⊆ {`R`,`A`,`B`,`C`}, non-empty iff `selected: true`);
-     `exclusion_reason` (non-empty string iff `selected: false`)
-   - `official_url`, `terms_of_use_url`
-   - `version_state` — a frozen identifier (challenge-year collection id, DOI version, dated release).
-     The literal `latest` is forbidden.
-   - `paper_doi` (nullable → `UNKNOWN` allowed), `dataset_doi` (nullable → `UNKNOWN`)
-   - `access_method` (enum incl. `isic_cli`, `mendeley_download_all`, `harvard_dataverse_bundle`,
-     `direct_bundle`, `http`); `registration_required` (`YES`/`NO`/`UNKNOWN`)
-   - `acquisition_paths` — ordered list; each `{type, url}`; `kaggle_mirror` is a valid `type`
-     but see gate 4
-   - `license` — normalized token: `CC0-1.0`, `CC-BY-4.0`, `CC-BY-NC-4.0`, `CC-BY` (version unknown),
-     `custom`, `UNKNOWN`
-   - `commercial_use`, `derivative_annotations`, `redistribute_source_images`,
-     `transfer_prepared_dataset` — each `YES` / `NO` / `YES_WITH_CONDITIONS` / `UNKNOWN`
-   - `license_transfer_status` — enum {`distributable`, `noncommercial_only`, `nonredistributable`,
-     `unknown`}
-   - `checked_at` — UTC ISO-8601 timestamp of the snapshot run that backs this entry
-   - `source_ref` — pointer(s) into `docs/deep-research-report.md` for non-obvious fields
-   - `notes` — free text; provenance caveats
-2. **`UNKNOWN` preservation.** `UNKNOWN` is a first-class value. The loader/validator must never
-   substitute a default, infer a permissive value, or coerce `UNKNOWN` → `NO` / `YES` / `clean`.
-   A round-trip (load → normalize → dump) keeps every `UNKNOWN` verbatim.
-3. **No aggregate-license override.** For a `selected` source, an asserted permissive `license` must
-   be backed by that source's own `terms_of_use_url` **and** a captured snapshot of it. An ISIC
-   challenge-bundle / Archive-collection aggregate license may not be applied where the report
-   records per-source or per-image terms as authoritative.
-4. **Kaggle-only rejection.** A `selected: true` source whose `acquisition_paths` contains no entry
-   with `type != kaggle_mirror` is a hard validation failure. A non-Kaggle primary path with a
-   Kaggle secondary path is allowed but must be flagged in `notes`.
-5. **Snapshot + receipt tool** — `scripts/data/00_audit_sources.py --config spec/sources.yaml`.
-   For each `selected` source, fetch `official_url` and `terms_of_use_url` (HTML/JSON only, no
-   payloads); for `isic2020` also fetch the official SIIM-ISIC 2020 duplicate-image list. Write to
-   `reports/source_snapshots/<key>/`:
-   - the raw response body (`.html` / `.json`)
-   - a receipt: `{url, http_status, retrieved_at_utc, content_sha256, content_type, bytes, local_path}`
-   - on any non-2xx, or a redirect to an unexpected host: record it, set
-     `snapshot_status: FAILED` for that source, and **do not** follow to a mirror.
-6. **Registry checksum.** Emit `reports/source_snapshots/source_registry.sha256` = SHA-256 of the
-   canonical (sorted-key, fixed-format) serialization of `spec/sources.yaml`. Re-running with
-   unchanged inputs reproduces identical registry bytes and identical hash.
-7. **Idempotency.** If `spec/sources.yaml` + config + code commit are unchanged and outputs exist
-   with a matching signature → `SKIP`. If an output exists with a different signature → `FAIL`
-   unless `--force-new-version`. Never overwrite a mismatching output.
-8. **Tests** — `tests/`, offline, fixture-driven; **no network in unit tests**:
-   - a valid fixture registry passes
-   - each hard-gate violation fails with a specific error: missing `official_url` / `checked_at` /
-     `version_state` on a selected source; any of the four
-     commercial/derivative/redistribution/transfer fields absent; `license` absent;
-     `selected: false` with empty `exclusion_reason`; `selected: true` with empty `roles`
-   - `UNKNOWN` round-trips unchanged and is never coerced
-   - a Kaggle-only selected source is rejected; a non-Kaggle + Kaggle-secondary source is flagged,
-     not rejected
-   - a permissive `license` with no `terms_of_use_url` / snapshot is rejected
-   - receipt schema: missing `content_sha256` or `retrieved_at_utc` fails
-   - the registry checksum is stable across re-serialization and changes when any field changes
-   - the normalizer is deterministic (run twice → byte-identical)
-9. **Make targets.** `make test-d0` runs the offline suite only. `make audit-sources` runs the
-   network snapshot capture (separate target; may BLOCK — see Failure behavior).
+1. **Registry-driven acquisition.** Resolve the acquisition plan from `spec/sources.yaml` at
+   runtime: for each `selected: true` source, use its `access.methods` where `selected: true`
+   (falling back to the `official_url` only if it is itself a listed method). Never invent a URL or
+   host not present in the registry. If a source's only usable method points at a Kaggle host, FAIL.
+2. **Collection-identity recheck (SIIM-ISIC 2020).** Before downloading ISIC images, resolve the
+   ISIC collection currently backing the 2020 **training** set (the registry records id `70` as
+   `selected: false`, "collection identity must be rechecked"). Write the evidence to
+   `reports/source_snapshots/isic_collections.txt`. If the collection whose name/metadata matches
+   "SIIM-ISIC 2020 … Training" is not id `70`, record the resolved id and use it; if none matches,
+   BLOCK with the listing captured.
+3. **Transfer engine.**
+   - Stream to `data/raw/<id>/<relpath>.part`; `os.replace()` to the final name only after the full
+     expected length **and** the integrity check both pass.
+   - Resume: on restart, if `<file>.part` exists and the server advertises `Accept-Ranges: bytes`,
+     issue a `Range:` request from the current `.part` size; otherwise truncate `.part` and restart.
+   - Retry transient failures (connection errors, timeouts, HTTP 5xx, 429) with bounded exponential
+     backoff; `max_retries`, backoff and timeout come from `configs/acquisition.yaml`. Do not retry
+     4xx other than 429.
+   - A gated response (401, 403, or a redirect to a login/SSO host) for a source whose registry
+     `requires_registration` is `NO` is **not** a retryable failure: mark that source `BLOCKED`
+     (`reason: unexpected_registration_or_gate`) and continue with the others.
+4. **Integrity.** For every downloaded file record: project-computed raw SHA-256, byte size,
+   `requested_at`/`completed_at` UTC (`…Z`), final URL, HTTP status, `ETag`/`Last-Modified`/
+   `Content-Length` response headers, `retry_count`, `resumed` (bool). Where the upstream exposes a
+   checksum (Mendeley `sha256`, Dataverse `md5`/`checksum`), record it and whether the
+   project-computed hash is consistent; an inconsistency is a hard failure — leave the file as
+   `.part`/`.bad`, never promote it, never touch a sibling completed file.
+5. **Expected-payload gate.** After a source finishes, assert its payload against
+   `configs/acquisition.yaml` `expected_payloads` (Appendix A). A count/column mismatch is a
+   **FAIL** (message names the expected vs actual). Do **not** self-adjust the expected numbers —
+   they are facts from `docs/deep-research-report.md`; a genuine upstream discrepancy is a `BLOCKED`
+   for Claude review.
+6. **Receipts.**
+   - `reports/download_receipts/<id>/<relpath>.receipt.json` — one per file (fields from step 4).
+   - `reports/download_receipts/<id>/index.json` — per-source rollup: ordered file list with
+     sha256+size, total bytes, file count, expected-payload check result, `source_registry_sha256`
+     it was resolved against, `completed_at`.
+   - `reports/download_receipts/d1_acquisition.json` — stage rollup: `status`
+     (`PASS`/`FAIL`/`BLOCKED`), per-source status, **failed-download count**, `signature`
+     (see step 7), `git_commit` (recorded, non-gating), created_at UTC.
+7. **Idempotency / determinism.** The stage equality signature is
+   `{ input_content_hash: canonical_sha256(spec/sources.yaml),
+      config_hash: sha256(configs/acquisition.yaml),
+      tooling_hash: sha256(scripts/data/01_download_sources.py [+ helper modules]) }`
+   — the same fixed approach accepted for D0 (`git_commit` is recorded but is **not** part of the
+   equality gate; interpret the spec's `idempotency_signature.git_commit` as this `tooling_hash`).
+   Behaviour: all files present and every recorded sha matches → `SKIP` with **zero network calls**.
+   Partial → resume. A file on disk whose sha differs from its receipt → `FAIL` (existing file
+   untouched) unless `--force-new-version`.
+8. **DICOM out of scope.** For `siim_isic_2020`, acquire the training **JPEG** images and the
+   training ground-truth / metadata CSV(s) only. Do **not** download the DICOM archives (~100+ GB,
+   unused by the hair pipeline). Record the exclusion in `index.json`.
+9. **Tests** (`tests/`, offline — no real network; use a local fixture HTTP server or an injected
+   transport):
+   - resume from a partial `.part` against a `Range`-honouring fake server → file completes, sha
+     matches, `.part` gone, `resumed: true`;
+   - server without `Accept-Ranges` → clean restart, still completes;
+   - 5xx→5xx→200 → succeeds, `retry_count == 2`; persistent 5xx past `max_retries` → file failed,
+     stage failed-count > 0 → stage `FAIL`;
+   - 403 / login-redirect on a `requires_registration: NO` source → source `BLOCKED`, distinct
+     from `FAIL`, other sources still processed;
+   - upstream-checksum vs downloaded-bytes mismatch → `FAIL`, no final file in `data/raw/`, no
+     sibling touched;
+   - atomicity → a final path never observed to exist while incomplete;
+   - idempotent re-run with complete fixtures + matching receipts → `SKIP`, transport not invoked;
+   - expected-payload gate → fixture with `image_count` ≠ expected → `FAIL` naming both numbers;
+   - path safety → adapter refuses any target outside `data/raw/<id>/`;
+   - immutability → re-running against a completed file whose on-disk sha ≠ receipt → `FAIL`, file
+     bytes unchanged.
+10. **Make targets.** `make test-d1` = offline suite only (the `spec/acceptance.yaml` acceptance
+    command). `make acquire-d1` = real download (network). `make verify-d1` = re-hash existing
+    `data/raw/**` against receipts, no network.
 
 ## Required outputs
 
-- `spec/sources.yaml` — populated per Appendix A: the 3 selected sources (`isic2020` roles `[A, B]`;
-  `hossain500` role `[R]`; `derm12345` role `[C]`) plus every audited-but-excluded source in
-  Appendix A with `selected: false` and a non-empty `exclusion_reason`.
-- `scripts/**` — schema, loader/normalizer, validator, `00_audit_sources.py`.
-- `tests/**` and a passing `make test-d0`.
-- `reports/source_snapshots/<key>/` — bodies + receipts for every selected source (landing + terms;
-  plus the ISIC-2020 duplicate list).
-- `reports/source_snapshots/source_registry.sha256`.
-- `Makefile` targets `test-d0` and `audit-sources`; `pyproject.toml` / `uv.lock` updated if deps added.
+- `data/raw/siim_isic_2020/**`, `data/raw/hossain_hair_masks_v2/**`, `data/raw/derm12345/**` —
+  raw payloads (or, where a source is resource/registration-blocked, absent with the reason recorded
+  in `d1_acquisition.json`).
+- `reports/download_receipts/**` as in step 6.
+- `reports/source_snapshots/isic_collections.txt`.
+- `scripts/data/01_download_sources.py` (+ helpers), `configs/acquisition.yaml`, `tests/**`,
+  `Makefile` targets, `pyproject.toml`/`uv.lock` if a pin was added.
 - `agent/RESULT.md`.
 
 ## Acceptance commands
 
 ```bash
-make test-d0
-make audit-sources   # network; may BLOCK — see Failure behavior
+make test-d1
+make acquire-d1   # network + large disk; may BLOCK — see Failure behavior
+make verify-d1    # offline re-verification of whatever acquire-d1 produced
 ```
 
 ## Hard invariants
 
-- No dataset image payload is downloaded in D0 — only HTML/JSON landing pages, terms pages, and the
-  ISIC-2020 duplicate list.
-- `UNKNOWN` is never replaced by a permissive assumption, a default, or `NO`.
-- No secondary / aggregate / collection license silently overrides a source's own authoritative
-  terms; every asserted `license` on a selected source is backed by that source's
-  `terms_of_use_url` snapshot.
-- No `selected: true` source depends only on a Kaggle mirror.
-- `derm12345` has `roles: [C]` and `notes` recording that it is external-only and mirrored
-  (Harvard Dataverse + ISIC) = **one logical source**; it must remain isolatable downstream.
-- `isic2020` has `roles: [A, B]` — one physical source, two logical roles; `version_state` pins the
-  2020 challenge **training** collection (id `70`, to be re-verified at D1), not an Archive
-  collection name.
-- Output is deterministic and content-addressed; a mismatching pre-existing output fails rather than
-  being overwritten.
-- Zero project-created annotations of any kind — the registry carries license / provenance only.
+- `data/raw/` is append-only and then immutable: D1 may create a missing file or resume a `.part`,
+  never rewrite, move, delete or chmod a file it already completed. No later stage writes there.
+- Zero project-created annotations. D1 downloads bytes; it does not label, crop, convert or decode.
+- No source payload is fetched from a Kaggle mirror or any host not in that source's
+  `spec/sources.yaml` `access.methods` / `official_url`.
+- `UNKNOWN` / gated / inaccessible is surfaced, never worked around: a `requires_registration: NO`
+  source that turns out gated → `BLOCKED`, not a guessed alternative.
+- Upstream checksum mismatch, short read, or Content-Length disagreement → the file stays `.part`/
+  `.bad`; it never lands in `data/raw/` as a completed file.
+- Deterministic: same `spec/sources.yaml` + `configs/acquisition.yaml` + tooling ⇒ `SKIP` on a
+  complete tree, with no network I/O. Mismatching completed output → `FAIL` unless
+  `--force-new-version` (which archives, never overwrites).
+- DERM12345 is acquired like any source here, but its role C / external-only status
+  (`spec/acceptance.yaml` `external_isolation_required`) is downstream — D1 must keep it in its own
+  `data/raw/derm12345/` tree and must not merge it with other sources.
 
 ## Failure behavior
 
-- Any required provenance field missing on a `selected` source → **FAIL closed**; `agent/RESULT.md`
-  lists the exact missing fields. Do not invent values.
-- Network unavailable or blocked for `make audit-sources` → that step is **BLOCKED**:
-  `agent/RESULT.md` status `BLOCKED` for the snapshot deliverable, listing every URL required; the
-  schema + validator + `make test-d0` portion still runs and is reported PASS/FAIL independently.
-- A source's license genuinely indeterminate (e.g. HIBA) → keep `selected: false`,
-  `license: UNKNOWN`, `license_transfer_status: unknown`, `exclusion_reason` set. Do not guess.
-- Upstream `official_url` returns non-2xx or redirects off-host → record it, set
-  `snapshot_status: FAILED`, do not fall back to a mirror; overall status `BLOCKED` if a selected
-  source cannot be snapshotted.
+- Any `accessible` source with a non-zero failed-download count after `max_retries` → stage `FAIL`;
+  `d1_acquisition.json` lists every failed file with its last error.
+- Network unavailable, insufficient disk, or run-time budget exceeded for `make acquire-d1` → stage
+  `BLOCKED` for the payload deliverable: `d1_acquisition.json` records per-source
+  `PENDING_RESOURCES` / `PARTIAL` (with bytes done) and the precise requirement (free disk GB,
+  approximate total download size, whether resume is possible). `make test-d1` still runs and is
+  reported `PASS`/`FAIL` independently — the tooling + tests are the always-required deliverable.
+- Unexpected registration/gate on a selected source → that source `BLOCKED`
+  (`reason: unexpected_registration_or_gate`); other sources proceed; overall stage `BLOCKED`.
+- Expected-payload count/columns differ from Appendix A in a way that is not a download error →
+  `BLOCKED` with expected-vs-actual, for Claude to reconcile against the research report.
+- Collection-identity recheck for SIIM-ISIC 2020 finds no matching training collection → `BLOCKED`
+  with `isic_collections.txt` captured.
 
 ## Deliverable format
 
 Write `agent/RESULT.md` per the repository result schema: `status: PASS | FAIL | BLOCKED`, commit
 SHA, changed files, commands executed, an acceptance table (`gate | result | evidence`) covering the
-four D0 hard gates + `make test-d0` + the snapshot capture, generated artifacts (including the
-`source_registry.sha256` value), warnings, unresolved issues, and the exact reproduction command.
+five D1 hard gates + `make test-d1` + the expected-payload check + idempotency `SKIP` +
+gated-source behaviour, generated artifacts (with the `d1_acquisition.json` signature and per-source
+byte totals / file counts), warnings, unresolved issues, and the exact reproduction command.
 
 ---
 
-## Appendix A — Authoritative source facts
+## Appendix A — Per-source acquisition plan
 
-Transcribe these into `spec/sources.yaml`. Every value is traceable to `docs/deep-research-report.md`
-("Verified source… audit" tables, "Critical redistribution matrix", "Final technical decisions").
-Claude verifies each field against the report and the captured snapshots during review — a value
-copied here is a seed, not evidence. Where the report says `UNKNOWN` / `NOT VERIFIED`, keep
-`UNKNOWN`. Fill `checked_at` from the actual snapshot run.
+Values are transcribed from `spec/sources.yaml` (D0 freeze) and `docs/deep-research-report.md`.
+Claude verifies the resulting receipts against these during review.
 
-### Selected — v1
+### `siim_isic_2020`  (role A + B)
 
-**`isic2020`**
-- canonical_name: SIIM-ISIC 2020 Challenge Dataset (training set)
-- roles: `[A, B]`  (A = real-hair corpus; B = high-confidence clean subset → synthetic parents; same physical source)
-- official_url: `https://challenge.isic-archive.com/data/`  (2020 challenge)
-- terms_of_use_url: the 2020 challenge data/terms page (capture whatever that page states)
-- version_state: 2020 Challenge **training** collection, ISIC collection id `70` (re-verify via `isic collection list` at D1 — not in D0 scope)
-- paper_doi: `10.1038/s41597-021-00815-z`   dataset_doi: `10.34970/2020-ds01`
-- access_method: `isic_cli` (also `direct_bundle`); registration_required: `NO` (challenge downloads)
-- acquisition_paths: `[{type: isic_cli, url: https://challenge.isic-archive.com/data/}, {type: direct_bundle, url: <challenge bundle>}]`  — **no Kaggle**
-- license: `CC-BY-NC-4.0`
-- commercial_use: `NO`; derivative_annotations: `YES_WITH_CONDITIONS` (NC); redistribute_source_images: `YES_WITH_CONDITIONS` (NC); transfer_prepared_dataset: `YES_WITH_CONDITIONS` (NC)
-- license_transfer_status: `noncommercial_only`
-- notes: 33,126 training JPEGs; patient_id present; lesion_id present in metadata **v2**; official duplicate list of **425** images (capture it; downstream D4 reconciles it). Acquisition (D1) must pin an explicit `isic-cli` version and re-verify collection `70`.
+- Registry method `official_challenge_download` (`OFFICIAL_DIRECT`,
+  `https://challenge.isic-archive.com/data/`) is the selected path; `official_isic_api`
+  (`https://api.isic-archive.com/collections/70/`) is the alternate. A pinned `isic-cli`
+  (`isic collection list`, `isic image download`, `isic metadata download`) is an acceptable adapter
+  **iff** the version is pinned explicitly (report cites 12.5.2, 2026-05-25 — verify current, record
+  the resolved version + hash); never `latest`.
+- Acquire: the **training JPEG image set** and the **training ground-truth / metadata CSV(s)** that
+  together carry `image_name`, `patient_id`, `lesion_id`, and the diagnosis/target columns
+  (`ISIC_2020_Training_GroundTruth_v2.csv` provides `lesion_id`).
+- Do **not** acquire DICOM.
+- Expected payload: **33,126** training images; metadata present with `patient_id` and `lesion_id`
+  columns non-empty for the expected rows.
+- License context (from D0): CC BY-NC 4.0 — acquisition is permitted; redistribution/transfer is a
+  D12/D13 question, not D1.
 
-**`hossain500`**
-- canonical_name: A skin lesion hair mask dataset with fine-grained annotations (v2)
-- roles: `[R]`  (public reference hair masks — training/calibration + independent Dice/IoU reference)
-- official_url: `https://data.mendeley.com/datasets/j5ywpd2p27/2`
-- terms_of_use_url: the Mendeley Data record's licence section (CC BY 4.0)
-- version_state: Mendeley Data **v2**, dataset DOI `10.17632/j5ywpd2p27.2`
-- paper_doi: `10.1016/j.dib.2023.109249`   dataset_doi: `10.17632/j5ywpd2p27.2`
-- access_method: `mendeley_download_all`; registration_required: `NO` apparent
-- acquisition_paths: `[{type: mendeley_download_all, url: https://data.mendeley.com/datasets/j5ywpd2p27/2}]`
-- license: `CC-BY-4.0`
-- commercial_use: `YES_WITH_CONDITIONS` (attribution); derivative_annotations: `YES`; redistribute_source_images: `YES_WITH_CONDITIONS` (underlying images are a CC0 ISIC-2018 subset); transfer_prepared_dataset: `YES_WITH_CONDITIONS`
-- license_transfer_status: `distributable`
-- notes: 500 dermoscopic images + binary hair masks (white = hair). Images hand-picked from CC0-licensed ISIC 2018; **original ISIC filenames retained** → must be cross-linked and deduped against any ISIC-2018-derived data at D4/D5. No published inter-annotator reliability → treat as *public reference labels*, not gold standard.
+### `hossain_hair_masks_v2`  (role R)
 
-**`derm12345`**
-- canonical_name: DERM12345 — a large, multisource dermatoscopic skin-lesion dataset with 40 subclasses
-- roles: `[C]`  (external real-world test — **quarantined** from all training/calibration)
-- official_url: Harvard Dataverse record for DOI `10.7910/DVN/DAXZ7P` (also mirrored in ISIC — treat Harvard + ISIC as one logical source, not two domains)
-- terms_of_use_url: the Dataverse record's licence/terms section
-- version_state: frozen Harvard Dataverse release, dataset DOI `10.7910/DVN/DAXZ7P`
-- paper_doi: `10.1038/s41597-024-04104-3`   dataset_doi: `10.7910/DVN/DAXZ7P`
-- access_method: `harvard_dataverse_bundle`; registration_required: `NO` for public data
-- acquisition_paths: `[{type: harvard_dataverse_bundle, url: <Dataverse record>}]`
-- license: `CC-BY`  (report states "CC BY"; record exact version from the snapshot, keep `UNKNOWN` for the point version if the page does not state it)
-- commercial_use: `YES_WITH_CONDITIONS` (attribution); derivative_annotations: `YES_WITH_CONDITIONS`; redistribute_source_images: `YES_WITH_CONDITIONS`; transfer_prepared_dataset: `YES_WITH_CONDITIONS`
-- license_transfer_status: `distributable`
-- notes: 12,345 dermoscopic JPEGs; 1,627 patients; patient_id present; dermoscopy-only. Authors removed 280 raw duplicate files during construction. External-only: must be absent from training/calibration; cross-source dedup vs `isic2020` is mandatory at D4/D8/D10.
+- Registry method `official_mendeley_repository` (`OFFICIAL_REPOSITORY`,
+  `https://data.mendeley.com/datasets/j5ywpd2p27/2`). Use the Mendeley public files API for
+  **version 2** to enumerate files (each exposes a `download_url` and an upstream `sha256`);
+  download and verify every file against that `sha256`.
+- Preserve the archive's folder layout and the **original ISIC filenames** (do not rename).
+- Expected payload: `dermoscopic_image/` = **500** images; `hair_mask/` = **500** binary masks with
+  filenames matching the images; `overlay/` and `additional_materials/` retained as delivered.
+- License (from D0): CC BY 4.0.
 
-### Audited — NOT selected for v1 (record with `selected: false` + `exclusion_reason`)
+### `derm12345`  (role C — external only)
 
-| key | exclusion_reason (summarise from the report) |
-|---|---|
-| `milk10k` | Extended-QA source only — MONET concept probabilities, not pixel hair masks; not required for v1 frozen gates. `CC-BY-NC-4.0`; dataset_doi `10.34970/648456`. |
-| `hiba` | Licence `UNKNOWN` in verified material — needs separate legal clearance before any inclusion. dataset_doi `10.34970/587329`; `license_transfer_status: unknown`. |
-| `ham10000` | Nested in ISIC 2018 Task 3 / ISIC 2019; not an independent cohort; cross-source leakage risk. |
-| `bcn20000` | Component of the ISIC 2019 aggregate; not independent; acquisition-site confounds. |
-| `isic2019` | Explicitly aggregates BCN20000 + HAM10000 + MSK; would inject overlap/leakage; not an independent source. |
-| `pad_ufes_20` | Clinical smartphone modality, not dermoscopy. |
-| `ph2` | Redistribution and commercial use prohibited; research/education only; 200 images; not needed for the core build. |
-| `derm7pt` | Mixed clinical/dermoscopy; dataset licence NOT VERIFIED. |
-| `shd` | Research Use Agreement prohibits derivative works and redistribution — cannot build a transferable derived dataset from it. |
-| `jutte_benchmark` | No verified openly downloadable package (data "available upon reasonable request"); literature precedent only. paper_doi `10.1117/1.JBO.29.11.116003`. |
-| `dullrazor` | 1997 hair-removal algorithm/paper; no canonical downloadable dataset; classical detector component only. |
+- Registry method `official_dataverse_api` (`OFFICIAL_API`,
+  `https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/DAXZ7P`,
+  `selected: true`) enumerates `data.latestVersion.files[]` — each `dataFile` has `id`, `filename`,
+  `filesize`, and an `md5`/`checksum`. Download each via
+  `https://dataverse.harvard.edu/api/access/datafile/<id>` (supports `Range`); verify the checksum.
+  `official_harvard_dataverse` (the DOI resolver) is the human-facing alternate.
+- Version to pin: Harvard Dataverse **v2.1**, released 2025-04-02 (recorded in `spec/sources.yaml`).
+  If `latestVersion` is no longer v2.1, BLOCK and report — do not silently take a newer version.
+- Expected payload: **12,345** dermoscopic JPEG images; metadata with a per-image identifier and
+  `patient_id`.
+- License (from D0): CC BY 4.0. External-only isolation is enforced downstream (D8/D10), not here.
 
-### Out of D0 scope (do not implement here)
+### Carry-over notes from the D0 review
 
-`isic-cli` install / version pin and collection-`70` re-verification → D1. Any parquet manifest,
-image hashing, decoding → D2+. The `pseudo_high` precision + coverage gate is resolved
-(`spec/acceptance.yaml` `precommit.pseudo_high_gate`) and applies at D7 — it does not affect D0.
+- `reports/source_snapshots/source_registry.sha256` holds `canonical_sha256(registry)`, **not**
+  `sha256sum spec/sources.yaml`; compute the D1 `input_content_hash` the same canonical way (reuse
+  `scripts/source_registry.canonical_sha256`).
+- `role` in `spec/sources.yaml` is a single compound enum (`PRIMARY_A_B`); D1 does not branch on
+  role — it acquires every `selected: true` source.

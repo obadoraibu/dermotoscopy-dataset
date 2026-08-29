@@ -1,18 +1,18 @@
 {
   "project": "dermoscopy-dataset-v1",
-  "current_stage": "D0",
-  "status": "D0_ACCEPTED",
-  "attempt": 2,
-  "last_accepted_commit": "707bbce66551c1e996e3f8ca07eb4ed560ed5a52",
-  "active_task": null,
+  "current_stage": "D1",
+  "status": "D1_TASK_ISSUED_AWAITING_CODEX",
+  "attempt": 0,
+  "last_accepted_commit": "b73fbb173d6453eb285c5d963c9d33be1fc7078a",
+  "active_task": "agent/TASK.md",
   "blockers": [],
   "notes": [
     "D10 grouped split is intentionally required before D9 synthesis.",
     "U1 RESOLVED 2026-08-29: pseudo_high gate = pixel-precision lower-95%-CI >= 0.90 AND coverage >= 0.30 of predicted positives (spec/acceptance.yaml precommit.pseudo_high_gate, D7 hard_gates). Never tune on the frozen test.",
     "U2 RESOLVED 2026-08-29: hair-primary scope; non-hair artifacts as automatic flags; D13 reports artifact-flag coverage (spec/acceptance.yaml D13 hard_gates).",
-    "D0 review 2026-08-30: first Codex D0 = REWORK (D0-1 blocking freeze non-reproducibility, D0-2 missing exclusions, D0-3/D0-4 minor). Codex rework 0326b2a + 707bbce resolves all four. Re-review = PASS (agent/REVIEW.md). Verified: make test-d0 31 pass, validate-d0 PASS, freeze-d0 SKIP, audit-sources SKIP; hashes recomputed; 3 selected + 11 excluded sources; official 425-row SIIM duplicate list captured.",
-    "D0 accepted at 707bbce as the frozen basis for D1. Next stage D1 (source acquisition) NOT started per standing instruction.",
-    "Carry into D1 TASK.md: (1) reports/source_snapshots/source_registry.sha256 holds canonical_sha256(registry), not `sha256sum spec/sources.yaml` - not `shasum -c` compatible; (2) role is a compound enum PRIMARY_A_B - downstream must treat as roles A and B.",
+    "D0 ACCEPTED 2026-08-30 at 707bbce (impl) / b73fbb1 (review). Registry = 3 selected + 11 excluded sources + official 425-row SIIM duplicate list. agent/REVIEW.md = PASS. Do not modify D0 tooling/artifacts.",
+    "D1 task issued 2026-08-30 (agent/TASK.md): source acquisition of the 3 selected sources into data/raw/<id>/ with resumable transfers, .part+atomic rename, per-file hashes+timestamps, download receipts. DICOM out of scope. make test-d1 offline; make acquire-d1 needs network + ~25+ GB disk and may return BLOCKED (PENDING_RESOURCES) - tooling+tests are the always-required deliverable.",
+    "D1 idempotency signature follows the accepted D0 pattern: {canonical_sha256(sources.yaml), sha256(acquisition config), tooling_hash} - NOT live git HEAD. spec global idempotency_signature.git_commit is interpreted as tooling_hash.",
     "Housekeeping debt: .DS_Store tracked since 5c21464 -> add .gitignore; AGENTS.md titled 'CODEX.md' and referenced as CODEX.md in CLAUDE.md, docs/architecture.md, agent/TASK_D0_STARTER.md."
   ]
 }
