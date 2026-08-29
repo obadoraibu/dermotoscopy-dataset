@@ -1,28 +1,29 @@
 {
-  "created_at": "2026-08-29T15:47:12Z",
-  "dependency_checkpoint_sha256": "2b3a83b86d448718dbaa6b2ea11fb7b3dee51a4aba551fd7d0279b9542f066e6",
+  "created_at": "2026-08-29T17:03:33Z",
+  "dependency_checkpoint_sha256": "05040f38b03108b8a1433462d5cba8a272b921210301e95a68328deaee5a0cf7",
   "environment": {
     "external_runtime_dependencies": [],
     "python": "3.11.5"
   },
+  "git_commit": "0326b2ae6febfbdd01cdcd298eaa27e0aaf91073",
   "model_checkpoint_sha256": "NOT_APPLICABLE",
-  "output_sha256": "2796cf8caee5c72bbbddf1e7f20a09aebcee5a105d92ce4066454fe59392abc1",
+  "output_sha256": "3b3f9f5163631c3312a39aa135c79468aa8c5d524c96b514990c136ed3974123",
   "random_seed": "NOT_APPLICABLE",
   "report_version": "1.0.0",
   "schema_path": "configs/source_registry.schema.json",
-  "schema_sha256": "0d27aeba2f251aa05113bfee8e2db1231474b8ccca84f9706d0e3dafc880cd6a",
+  "schema_sha256": "bd340c6a0819532203bf068a75d02a983b9b39d4723266795f48dd078345d7de",
   "selected_source_ids": [
     "derm12345",
     "hossain_hair_masks_v2",
     "siim_isic_2020"
   ],
   "signature": {
-    "config_hash": "0d27aeba2f251aa05113bfee8e2db1231474b8ccca84f9706d0e3dafc880cd6a",
-    "git_commit": "13163852e12798834ef4d8fee0638ee8f2ff7087",
-    "input_content_hash": "ac5db56605a9fe191a57f15400e66cfefed3a933be37c95a624b7f9548063a0b"
+    "config_hash": "bd340c6a0819532203bf068a75d02a983b9b39d4723266795f48dd078345d7de",
+    "input_content_hash": "8074acf1e1bb8dcfdfad68ac27ca3f35b4b66e78de4775f797bdf8f2b35a46ff",
+    "tooling_hash": "2cbbb93380a02a833ba2b3a57946fb672b1daca938a6f8ce97d2f221a7ccabf3"
   },
   "source_registry_path": "spec/sources.yaml",
-  "source_registry_sha256": "ac5db56605a9fe191a57f15400e66cfefed3a933be37c95a624b7f9548063a0b",
+  "source_registry_sha256": "8074acf1e1bb8dcfdfad68ac27ca3f35b4b66e78de4775f797bdf8f2b35a46ff",
   "source_snapshot_sha256": {
     "derm12345": [
       "fd8131649dc304fd7919acd681cd17f26661113409da5a9889ce9cd7559500aa"
@@ -31,7 +32,8 @@
       "12ee6ad0ac254c21459bff59727d85ebc459839547f85c7b92775857ca2f4ce0"
     ],
     "siim_isic_2020": [
-      "8cae889887358eae6b0208740331c171c81389488d07f829f47de1cf164da991"
+      "8cae889887358eae6b0208740331c171c81389488d07f829f47de1cf164da991",
+      "ddfd6c2d42430bd3581f3b2116bdb1433462a7109c715a02bf7f51115fcfabce"
     ]
   },
   "stage": "D0",

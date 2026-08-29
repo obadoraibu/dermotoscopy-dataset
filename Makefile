@@ -12,4 +12,4 @@ freeze-d0:
 	$(PYTHON) scripts/source_registry.py freeze $(if $(FORCE_NEW_VERSION),--force-new-version,)
 
 audit-sources:
-	$(PYTHON) scripts/data/00_audit_sources.py --config spec/sources.yaml $(if $(FORCE_NEW_VERSION),--force-new-version,)
+	PYTHONDONTWRITEBYTECODE=1 $(PYTHON) scripts/data/00_audit_sources.py --config spec/sources.yaml $(if $(FORCE_NEW_VERSION),--force-new-version,)
