@@ -1,0 +1,13 @@
+{
+  "project": "dermoscopy-dataset-v1",
+  "current_stage": "D0",
+  "status": "READY_FOR_CLAUDE",
+  "attempt": 0,
+  "last_accepted_commit": null,
+  "active_task": null,
+  "blockers": [],
+  "notes": [
+    "D10 grouped split is intentionally required before D9 synthesis.",
+    "pseudo_high_min_precision is unresolved in source material and must not be invented from frozen test."
+  ]
+}

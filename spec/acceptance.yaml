@@ -1,0 +1,298 @@
+spec_version: 0.1.0
+basis:
+  contract_stage: 1
+  research_report: docs/deep-research-report.md
+  policy: source-derived requirements plus explicitly labeled orchestration corrections
+global:
+  manual_annotations_created_by_project: 0
+  raw_immutable: true
+  unknown_preserved: true
+  external_source: DERM12345
+  external_isolation_required: true
+  idempotency_signature:
+  - input_content_hash
+  - config_hash
+  - git_commit
+  on_signature_match: SKIP
+  on_signature_mismatch: FAIL_UNLESS_NEW_VERSION
+  required_tests:
+  - decode
+  - schema
+  - hash
+  - exact_duplicate_groups
+  - near_duplicate_groups
+  - patient_leakage
+  - lesion_leakage
+  - binary_mask
+  - mask_dimensions
+  - synthetic_alignment
+  - synthetic_parent_split
+  - external_isolation
+  - license_gate
+  - reproducibility
+  - frozen_test_hash
+targets:
+  status: RECOMMENDATION_NOT_CONTRACTUAL_MINIMUM
+  recommended:
+    real_hair_A_pseudo_high: 4000
+    public_reference_R: 500
+    clean_sources_B: 6000
+    synthetic_pairs_B: 14400
+    external_real_C: 800
+  synthetic_split:
+    clean_train: 4200
+    train_variants_per_clean: 3
+    clean_val: 900
+    val_variants_per_clean: 1
+    clean_test: 900
+    test_variants_per_clean: 1
+  rule: target failure must not be repaired by weakening a frozen quality threshold
+unresolved_precommit:
+  pseudo_high_min_precision:
+    value: null
+    status: UNRESOLVED_FROM_SOURCE
+    must_be_fixed_before: evaluation on frozen reference test
+    rule: do not invent or tune this value on the frozen test
+stages:
+  D0:
+    name: Research freeze
+    depends_on: []
+    owner: Claude_spec + Codex_tooling
+    inputs:
+    - contract
+    - deep research report
+    - official source evidence
+    outputs:
+    - spec/sources.yaml
+    - reports/source_snapshots/
+    - source_registry_sha256
+    hard_gates:
+    - every selected source has canonical name, official URL, access date and version state
+    - license status is explicit; UNKNOWN stays UNKNOWN
+    - commercial/derivative/redistribution/transfer fields exist
+    - no selected source depends only on a Kaggle mirror
+    acceptance_commands:
+    - make test-d0
+  D1:
+    name: Source acquisition
+    depends_on:
+    - D0
+    outputs:
+    - data/raw/<source>/
+    - download receipts
+    hard_gates:
+    - downloads are resumable
+    - partial files use .part and atomic rename
+    - expected payloads present or stage explicitly blocks on mandatory registration
+    - raw hashes and timestamps recorded
+    - failed download count is zero after configured retries for accessible sources
+    acceptance_commands:
+    - make test-d1
+  D2:
+    name: Integrity validation
+    depends_on:
+    - D1
+    outputs:
+    - manifests/raw.parquet
+    - manifests/validation.parquet
+    hard_gates:
+    - every included image decodes independently with Pillow and OpenCV
+    - width and height are positive
+    - minimum included dimension >= 256
+    - raw SHA256 exists for every included source file
+    - canonical pixel SHA256 exists
+    - zero undecodable included images
+    - raw files were not modified
+    acceptance_commands:
+    - make test-d2
+  D3:
+    name: Metadata normalization
+    depends_on:
+    - D2
+    outputs:
+    - manifests/source_*.parquet
+    - manifests/master_draft.parquet
+    hard_gates:
+    - source IDs are namespaced
+    - patient and lesion IDs are not fabricated
+    - unknown values remain unknown
+    - original source fields needed for provenance are retained
+    - no normalized ID collisions
+    acceptance_commands:
+    - make test-d3
+  D4:
+    name: Duplicate and grouping graph
+    depends_on:
+    - D3
+    outputs:
+    - manifests/duplicate_edges.parquet
+    - manifests/duplicate_groups.parquet
+    - reports/duplicates.json
+    hard_gates:
+    - raw exact and pixel exact duplicates are grouped
+    - near-duplicate thresholds are produced by a calibration procedure rather than hand-entered ad hoc
+    - known SIIM-ISIC 2020 duplicate list is reconciled
+    - cross-source exact duplicates have no unresolved training identity
+    - Hossain source IDs are linked to their original ISIC identities where mappings exist
+    - visual similarity groups do not masquerade as recovered patient IDs
+    acceptance_commands:
+    - make test-d4
+  D5:
+    name: Hair support model
+    depends_on:
+    - D4
+    outputs:
+    - splits/reference_masks.csv
+    - models/hair_screening/
+    - models/hair_screening/checkpoint.sha256
+    hard_gates:
+    - Hossain reference set is deduplicated/grouped before splitting
+    - reference allocation is 300/100/100 by leakage-safe groups where feasible
+    - frozen test subset is not used for fitting/model selection
+    - selected checkpoint hash is stored
+    - project-created manual masks equal zero
+    acceptance_commands:
+    - make test-d5
+  D6:
+    name: Automatic pseudo-annotation
+    depends_on:
+    - D5
+    outputs:
+    - data/interim/pseudo_masks/
+    - manifests/pseudo_annotations.parquet
+    hard_gates:
+    - eligible images receive status/confidence or explicit failure reason
+    - masks are binary
+    - mask dimensions exactly match source image dimensions
+    - mask provenance contains model/pipeline hashes
+    - ambiguous detector outputs are preserved as uncertain
+    - SAM2, if used, is refinement only and is not treated as ground truth
+    acceptance_commands:
+    - make test-d6
+  D7:
+    name: Automated annotation QA
+    depends_on:
+    - D6
+    outputs:
+    - reports/pseudo_label_qa.json
+    - reports/tables/pseudo_label_metrics.*
+    hard_gates:
+    - frozen reference test is evaluated exactly once per frozen candidate
+    - precision/recall/Dice/IoU with bootstrap uncertainty are reported on independent public reference labels
+    - source-wise coverage is reported
+    - topology/OOD/disagreement diagnostics are reported
+    - pseudo_high passes the precommitted precision gate or the stage FAILS
+    - no threshold is altered after observing frozen test results
+    acceptance_commands:
+    - make test-d7
+  D8:
+    name: High-confidence clean selection
+    depends_on:
+    - D7
+    outputs:
+    - manifests/clean_candidates.parquet
+    hard_gates:
+    - clean requires multi-detector unanimity
+    - both dark-hair and light-hair detection branches participate
+    - no pseudo_medium or pseudo_low sample enters clean subset
+    - missing prediction is not treated as clean
+    - ambiguous samples remain NULL/excluded
+    - selected count is reported without relaxing gates
+    acceptance_commands:
+    - make test-d8
+  D10:
+    name: Grouped splits
+    depends_on:
+    - D4
+    - D8
+    outputs:
+    - splits/train.csv
+    - splits/val.csv
+    - splits/internal_test.csv
+    - splits/external_test.csv
+    hard_gates:
+    - patient/lesion/duplicate relationships are unioned into split constraints
+    - core SIIM groups are assigned approximately 70/15/15 with leakage constraints taking priority over stratification
+    - patient-group intersections across train/val/test are empty where patient IDs exist
+    - lesion-group intersections are empty
+    - duplicate-group intersections are empty
+    - DERM12345 is absent from training/calibration
+    - split hashes are frozen before synthetic generation
+    acceptance_commands:
+    - make test-d10
+  D9:
+    name: Synthetic distributions and paired generator
+    depends_on:
+    - D5
+    - D8
+    - D10
+    outputs:
+    - configs/synthetic_distribution_v1.json
+    - data/synthetic/v1/
+    - reports/figures/synthetic_real_parameter_overlay.*
+    hard_gates:
+    - hair width/length/curvature/orientation/mask-fraction/crossing/contrast/edge-softness distributions are fitted
+      from frozen public reference masks
+    - no hand-entered morphology ranges replace fitted distributions
+    - synthetic parent already has frozen split membership
+    - same parent UID + seed + generator version reproduces the same logical sample
+    - target clean image is unchanged
+    - renderer emits exact synthetic mask and metadata
+    - real-vs-synthetic morphology comparison is produced
+    - synthetic child split always equals parent split
+    acceptance_commands:
+    - make test-d9
+  D11:
+    name: Global validation
+    depends_on:
+    - D9
+    - D10
+    outputs:
+    - reports/global_validation.json
+    - reports/global_validation.html
+    hard_gates:
+    - all critical integrity tests pass
+    - all leakage tests pass
+    - license/redistribution gate passes for release contents
+    - synthetic pairing/alignment tests pass
+    - external isolation passes
+    - raw immutability passes
+    - report schema validation passes
+    - warnings are recorded and not silently ignored
+    acceptance_commands:
+    - make test-d11
+    - make validate
+  D12:
+    name: Dataset v1 freeze
+    depends_on:
+    - D11
+    outputs:
+    - VERSION
+    - RELEASE_SHA256SUMS
+    - release-v1/
+    hard_gates:
+    - dataset version is 1.0.0 for first frozen composition
+    - manifest/split/source/reference-test/environment hashes are recorded
+    - release bundle excludes prohibited raw images
+    - clean checkout can reproduce logical manifest and split hashes
+    - frozen internal test is not changed after freeze
+    acceptance_commands:
+    - make test-d12
+    - make reproduce-release
+  D13:
+    name: Dataset Card and stage-1 report
+    depends_on:
+    - D12
+    outputs:
+    - reports/DATASET_CARD.md
+    - reports/final_report.html
+    hard_gates:
+    - source, license, filtering, composition, split, hair distribution, pseudo-label, duplicate and limitation
+      tables are generated from frozen artifacts
+    - required figures are generated from frozen artifacts
+    - every source/filter/split/license/limitation claim is traceable
+    - UNKNOWN and redistribution limitations are explicit
+    - real unpaired data are not assigned invalid full-reference restoration metrics
+    - report describes dataset architecture R/A/B/C and reproduction procedure
+    acceptance_commands:
+    - make test-d13

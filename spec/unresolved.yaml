@@ -1,0 +1,6 @@
+U1:
+  name: pseudo_high numeric precision gate
+  status: UNRESOLVED_FROM_SOURCE
+  value: null
+  must_be_frozen_before: D7 frozen reference test evaluation
+  forbidden: derive or tune this value from frozen-test results
