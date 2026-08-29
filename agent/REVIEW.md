@@ -1,126 +1,85 @@
 # Review D0
 
-outcome: REWORK
+outcome: PASS
 
 reviewer: Claude (research lead / spec owner / reviewer)
 date: 2026-08-30
-reviewed commits: `1316385` (freeze source registry provenance), `f3dfa39` (record acceptance evidence) on `main`
-result under review: `agent/RESULT.md` (status `PASS`)
+reviewed commits: `1316385`, `f3dfa39` (first D0) → `0326b2a`, `707bbce` (D0 rework) on `main`
+result under review: `agent/RESULT.md` (status `PASS`, commit `0326b2a`)
 
-## Evidence reviewed
+This supersedes the prior REWORK review (git history). All four blocking/actionable findings from
+that review — D0-1..D0-4 — are resolved. Verified by running every acceptance command and
+recomputing every hash independently.
 
-- `agent/RESULT.md`, `spec/sources.yaml`, `configs/source_registry.schema.json`,
-  `scripts/source_registry.py`, `tests/test_d0_source_registry.py`, `Makefile`, `pyproject.toml`.
-- All three snapshots + receipts re-hashed locally (`shasum -a 256`) → match `spec/sources.yaml`,
-  the receipts, `source_registry.sha256` and `d0_validation.json`.
-- Snapshot authenticity spot-checked:
-  - `siim_isic_2020`: genuine `challenge.isic-archive.com/data/` page (real Sentry CDN, GA tag
-    `G-CH3R8SVJ79`, Bulma, ISIC navbar); contains `10.34970/2020-ds01` and the CC BY-NC 4.0 text.
-  - `hossain_hair_masks_v2`: genuine Mendeley Data record (react-helmet citation metadata, exact
-    dataset description, `citation_doi 10.17632/j5ywpd2p27.2`, `citation_volume 2`); contains
-    "CC BY 4.0".
-  - `derm12345`: genuine Harvard Dataverse metadata API JSON — `latestVersion.versionNumber 2`,
-    `versionMinorNumber 1`, `releaseTime 2025-04-02T10:46:10Z`,
-    `license {"name":"CC BY 4.0","uri":"http://creativecommons.org/licenses/by/4.0"}`.
-- Ran locally: `make test-d0` → 14 passed. `make validate-d0` → `status PASS`.
-  `make freeze-d0` → **FAIL** (see defect D0-1).
+## Evidence reviewed (ran locally)
 
-## Acceptance gates
+| check | result |
+|---|---|
+| `make test-d0` | **31 passed** in 0.26s, offline only |
+| `make validate-d0` | `status: PASS`, full snapshot + receipt verification |
+| `make freeze-d0` on the committed tree | **`SKIP`**, exit 0, no working-tree writes (was `FAIL` before) |
+| `make audit-sources` | `SKIP` for all 4 evidence objects + freeze; no network needed on matching artifacts |
+| `git diff --check`, `data/` tree, `data/raw` | clean; no `data/` files created; raw untouched |
+| canonical registry sha256 recomputed | `8074acf1…46ff` — matches `d0_validation.json` and `source_registry.sha256` |
+| duplicate-list CSV sha256 recomputed | `ddfd6c2d…abce` — matches registry evidence; 425 `ISIC_x,ISIC_y` rows + header |
+| snapshot authenticity | challenge HTML (real ISIC page), Mendeley HTML (real record), Dataverse JSON (real API: v2.1, 2025-04-02, `license.name CC BY 4.0`), official 425-row training-duplicates CSV |
 
-| gate (spec/acceptance.yaml D0) | result | evidence |
+## Acceptance gates (spec/acceptance.yaml D0)
+
+| gate | result | evidence |
 |---|---|---|
-| every selected source has canonical name, official URL, access date, version state | PASS | `spec/sources.yaml`; `make validate-d0` PASS; `test_committed_registry_*` |
-| license status explicit; UNKNOWN stays UNKNOWN | PASS | `UNKNOWN_PERMISSION_ASSUMPTION` / `UNKNOWN_LICENSE_INCONSISTENT` gates + tests; 3 selected sources all `state: VERIFIED` with terms snapshots |
-| commercial/derivative/redistribution/transfer fields exist | PASS | schema `license.required`; every source carries all four permission objects |
-| no selected source depends only on a Kaggle mirror | PASS | `KAGGLE_ONLY_ACQUISITION` / `KAGGLE_OFFICIAL_URL` gates + 2 parametrised tests; no Kaggle path present |
-| `make test-d0` (acceptance_command) | PASS | 14 passed in 0.15s |
-| outputs: `spec/sources.yaml`, `reports/source_snapshots/`, `source_registry_sha256` | PASS | all present; `source_registry.sha256` = `ac5db566…063a0b` matches recomputation |
-| idempotency `SKIP` on unchanged signature (`global.on_signature_match`) | **FAIL** | `make freeze-d0` on the committed state raises "D0 validation report exists with a different stage signature" |
-| clean-checkout reproduction (CODEX.md idempotency rule; D12 precondition) | **FAIL** | reproduction only succeeds with a hardcoded stale `--git-commit 13163852…`; the documented `make freeze-d0` does not |
+| every selected source has canonical name, official URL, access date, version state | PASS | `spec/sources.yaml` (3 selected); `make validate-d0`; `test_committed_registry_*` |
+| license status explicit; UNKNOWN stays UNKNOWN | PASS | 11 excluded entries keep `state/identifier/terms_url = UNKNOWN` and permission `status = UNKNOWN` where unverified; no permissive defaults; `UNKNOWN_PERMISSION_ASSUMPTION` gate + tests |
+| commercial/derivative/redistribution/transfer fields exist | PASS | schema `license.required`; `test_missing_permission_field_fails[*]` |
+| no selected source depends only on a Kaggle mirror | PASS | `KAGGLE_ONLY_ACQUISITION` gate; `test_selected_source_with_kaggle_only_acquisition_is_rejected[*]`; `test_kaggle_secondary_with_official_primary_is_allowed` |
+| acceptance_command `make test-d0` | PASS | 31 passed |
+| outputs `spec/sources.yaml`, `reports/source_snapshots/`, `source_registry_sha256` | PASS | all present and hash-consistent |
+| idempotency `SKIP` on unchanged signature (`global.on_signature_match`) | PASS | `make freeze-d0` → `SKIP`; freeze signature = `{input_content_hash, config_hash, tooling_hash}` — no repo `HEAD` |
+| clean-checkout reproduction (CODEX.md idempotency; D12 precondition) | PASS | `test_freeze_records_registry_hash_and_refuses_signature_mismatch` asserts `SKIP` when `git_commit` changes between freezes; `git_commit` is recorded as metadata only |
 
-## Defects / blockers
+## Resolution of prior findings
 
-### D0-1 (REWORK, blocking sign-off) — freeze signature keys on live `HEAD`, so the stage is not reproducible
+- **D0-1 (was blocking) — FIXED.** Freeze signature no longer keys on live `git HEAD`. It keys on
+  `canonical_sha256(registry)` + schema file hash + `_tooling_sha256()` (hash of
+  `scripts/source_registry.py`). `git_commit` moved to a non-gating `git_commit` field in
+  `d0_validation.json`. `make freeze-d0` now returns `SKIP` on the committed tree; regression test
+  added; `agent/RESULT.md` reproduction command no longer hardcodes a SHA
+  (`make test-d0 && make validate-d0 && make freeze-d0 && make audit-sources`).
+- **D0-2 — FIXED.** All 11 audited-but-excluded sources recorded (`milk10k`, `hiba`, `ham10000`,
+  `bcn20000`, `isic2019`, `pad_ufes_20`, `ph2`, `derm7pt`, `shd`, `jutte_benchmark`, `dullrazor`)
+  with `selected: false`, `role: EXCLUDED`, non-empty `exclusion_reason`. Schema gained a conditional
+  `allOf`/`if`/`then`/`else` variant: excluded sources require `exclusion_reason` and do not require
+  `checked_at`/`evidence`; `EXCLUSION_REASON_REQUIRED` semantic gate + `test_excluded_variant_*`.
+- **D0-3 — FIXED.** All `checked_at` (source and evidence) are real UTC instants ending in `Z`
+  (`2026-08-29T15:10:32Z` etc.). `CHECKED_AT_NOT_UTC` / `EVIDENCE_CHECKED_AT_NOT_UTC` gates + schema
+  `pattern ".*Z$"` + `capture_snapshot` rejection + tests.
+- **D0-4 — FIXED.** `load_json_yaml` failure message states the JSON-subset-YAML contract; schema
+  `$comment` documents it; `test_non_json_yaml_is_rejected_with_explicit_contract`.
 
-`freeze_registry` puts `git_commit` (live `git rev-parse HEAD`, or a passed value) into the
-equality-compared `signature`. The committed `d0_validation.json` recorded
-`git_commit = 1316385…` (the first D0 commit). HEAD is now `f3dfa39…` (the evidence commit that
-*contains* `d0_validation.json`). Therefore:
+Bonus, correctly done: official SIIM-ISIC 2020 425-image training-duplicate list captured as
+`purpose: DUPLICATE_LIST` evidence (CSV, 11,500 bytes, HTTP 200, SHA-256 verified) — feeds D4's
+"known SIIM-ISIC 2020 duplicate list is reconciled" gate. `.gitattributes` marks snapshot CSVs
+binary so CRLF bytes stay stable. `force_new_version` + `versions/<output_sha>/` archival implements
+CODEX.md's "fail unless a new version is explicitly requested".
 
-- `make freeze-d0` on the exact committed tree → `FAIL` (`exit 2`), not `SKIP`.
-- The `SKIP` / idempotency path is unreachable for the rest of the project, because every later
-  commit changes `HEAD`.
-- `agent/RESULT.md`'s reproduction command hardcodes `--git-commit 13163852…`; a clean checkout
-  cannot rerun D0 without first learning that SHA out of band.
+## Residual notes (non-blocking; no rework required for D0)
 
-This contradicts `CODEX.md` ("same input hash + config hash + code commit ⇒ SKIP") and the D12
-gate "clean checkout can reproduce logical manifest and split hashes".
-
-Fix direction (no scientific change): make the `SKIP` decision compare on
-`input_content_hash` + `config_hash` (+ optionally a hash of the D0 tooling files) only; record
-`git_commit` as provenance metadata, not part of the equality gate. Or bind the signature to the
-commit/hash of the D0 *tooling* (`scripts/source_registry.py`, schema), not repo `HEAD`. Update the
-`make freeze-d0` target and the RESULT.md reproduction command accordingly. Add a test that
-`freeze` returns `SKIP` after an unrelated commit changes `HEAD`.
-
-### D0-2 (REWORK) — audited-but-excluded sources are not recorded
-
-`spec/sources.yaml` contains only the 3 selected sources. `docs/deep-research-report.md`
-("Verified source… audit", "Final technical decisions" #3, Definition of Done) and the Dataset Card
-tables (Table 1/2/3, built at D13 from frozen artifacts) require the considered-and-rejected
-sources to be on record with an explicit reason: `milk10k`, `hiba`, `ham10000`, `bcn20000`,
-`isic2019`, `pad_ufes_20`, `ph2`, `derm7pt`, `shd`, `jutte_benchmark`, `dullrazor`. The schema
-already reserves `role: EXCLUDED` / `EXTENDED_QA` but no entries use them, and its `required`
-list (`evidence` min 1, full `license` block, `authoritative_terms_precedence: const true`) is not
-satisfiable for an excluded source without a snapshot — so the schema needs an `excluded` variant
-(evidence optional; `license.state: UNKNOWN` acceptable; `exclusion_reason` required and non-empty).
-
-### D0-3 (REWORK, minor) — evidence timestamps are a non-UTC placeholder
-
-All receipts / `checked_at` = `2026-08-29T00:00:00+09:00`. The real capture was ~`2026-08-29T15:47Z`
-(`d0_validation.json.created_at`). `_utc_now()` exists and yields a proper `…Z` value. Record the
-actual retrieval instant in UTC; the "access date" gate should reflect a true capture time.
-
-### D0-4 (REWORK, minor) — `spec/sources.yaml` is JSON, not YAML
-
-Deliberate and documented (dependency-free bootstrap), but `load_json_yaml` only does `json.loads`,
-so the file silently stops loading if anyone later edits it with real YAML syntax. Either commit to
-a YAML parser once deps exist, or rename to `spec/sources.json` and keep `spec/sources.yaml` as a
-generated mirror, or add a guard/test that rejects non-JSON-subset YAML with a clear message.
-
-### D0-5 (note, not blocking) — cosmetic deviations from the intended task
-
-- `role` is a single enum (`PRIMARY_A_B`) rather than a `roles: [A, B]` list; downstream D8/D9/D10
-  consumers must special-case the compound value. Acceptable if documented in the schema.
-- Make targets are `validate-d0` / `freeze-d0` (fine) but there is no `audit-sources` alias; not
-  required by `spec/acceptance.yaml` (`make test-d0` only).
-
-## Coordination issue for the human (outside Codex's control)
-
-Codex ran on `main` and correctly noted "`agent/TASK.md` was absent" — it built to
-`agent/TASK_D0_STARTER.md`. The detailed `agent/TASK.md` (Appendix A: the exclusion list, explicit
-roles, UTC timestamps), `agent/AUDIT_D0.md`, and the confirmed **U1/U2 resolutions**
-(`spec/acceptance.yaml` `precommit.pseudo_high_gate`; D7/D13 gates; `spec/unresolved.yaml`) are all
-committed only on branch `claude/dermoscopy-audit-d0-task-40fa77` and never reached `main`.
-`main`'s `spec/acceptance.yaml` still says `unresolved_precommit … value: null`.
-
-D0-2 in particular is a direct consequence: the STARTER does not ask for the exclusion list; the
-real `agent/TASK.md` does. These branches must be reconciled before D0 rework and before D1.
+1. `reports/source_snapshots/source_registry.sha256` is written in `shasum`-style
+   `"<hash>  spec/sources.yaml"` format, but `<hash>` is `canonical_sha256(registry)` (normalized
+   JSON content), not `sha256sum spec/sources.yaml`. `shasum -c` on it will fail. It is internally
+   consistent (freeze/validate recompute it identically) and more robust to reformatting, but the
+   format implies file-checksum semantics. Consider renaming (`*.canonical.sha256`) or documenting
+   in the D13 reproduction section.
+2. `role` is a single compound enum (`PRIMARY_A_B`), not a list. D8/D9/D10 consumers must special-case
+   it as "roles A and B". Document the semantics near the schema enum before D8.
+3. `d0_validation.json.git_commit` and `agent/RESULT.md` record `0326b2a`; the artifacts were then
+   committed in `707bbce`. Cosmetic only — `git_commit` is non-gating provenance.
 
 ## Required next action
 
-1. **Human:** decide the hand-off channel and merge branch
-   `claude/dermoscopy-audit-d0-task-40fa77` (real `agent/TASK.md`, `agent/AUDIT_D0.md`,
-   `agent/REVIEW.md`, U1/U2 spec resolutions) into `main` so Codex works from the intended task and
-   the frozen `pseudo_high` gate.
-2. **Codex (D0 rework, on `main` after step 1):**
-   - Fix D0-1: freeze `SKIP` must not key on repo `HEAD`; make `make freeze-d0` return `SKIP` on the
-     committed tree; add a regression test; fix the RESULT.md reproduction command.
-   - Fix D0-2: add the 11 excluded sources per `agent/TASK.md` Appendix A; extend the schema with an
-     `excluded` variant (`exclusion_reason` required).
-   - Fix D0-3 and D0-4.
-   - Re-run `make test-d0`, `make validate-d0`, `make freeze-d0`; update `agent/RESULT.md`.
-3. **Claude:** re-review; on PASS, advance `agent/STATE.json` to D0 accepted and open D1.
+1. **Claude:** advance `agent/STATE.json` — D0 accepted at `last_accepted_commit` (final handoff SHA).
+2. **Do not start D1.** (Per standing instruction.) When D1 begins, `agent/TASK.md` for D1 must carry
+   forward residual notes 1–2 (checksum-file semantics; `role` compound-enum handling).
 
-The 3 selected-source registry entries and their snapshots are verified correct and do **not** need
-to be rebuilt.
+The D0 source registry — 3 selected + 11 excluded, snapshots, receipts, duplicate list, freeze
+evidence — is accepted as the frozen basis for D1 acquisition.

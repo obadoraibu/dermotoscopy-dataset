@@ -1,18 +1,18 @@
 {
   "project": "dermoscopy-dataset-v1",
   "current_stage": "D0",
-  "status": "D0_REVIEW_REWORK",
-  "attempt": 1,
-  "last_accepted_commit": null,
-  "active_task": "agent/TASK.md",
+  "status": "D0_ACCEPTED",
+  "attempt": 2,
+  "last_accepted_commit": "707bbce66551c1e996e3f8ca07eb4ed560ed5a52",
+  "active_task": null,
   "blockers": [],
   "notes": [
     "D10 grouped split is intentionally required before D9 synthesis.",
-    "Scaffold audit 2026-08-29 (agent/AUDIT_D0.md): no critical contradiction vs docs/deep-research-report.md or docs/contract.pdf blocks D0.",
-    "U1 RESOLVED 2026-08-29 by project owner: pseudo_high gate = pixel-precision lower-95%-CI >= 0.90 AND coverage >= 0.30 of predicted positives. Frozen in spec/acceptance.yaml precommit.pseudo_high_gate and D7 hard_gates. Must not be tuned on the frozen test.",
-    "U2 RESOLVED 2026-08-29 by project owner: hair-primary scope; non-hair artifacts as automatic flags; D13 reports artifact-flag coverage. Frozen in spec/acceptance.yaml D13 hard_gates.",
-    "D0 review 2026-08-30 (agent/REVIEW.md): outcome REWORK. Codex ran on main (commits 1316385, f3dfa39) from TASK_D0_STARTER.md; agent/TASK.md was not on main. The 4 D0 hard gates + make test-d0 PASS; 3 selected-source entries and snapshots verified genuine. Blocking defect D0-1: make freeze-d0 FAILS on the committed tree because the freeze signature keys on live HEAD, so idempotency SKIP and clean-checkout reproduction are broken. D0-2: 11 audited-but-excluded sources not recorded (needed for D13 traceability). D0-3/D0-4 minor.",
-    "COORDINATION: branch claude/dermoscopy-audit-d0-task-40fa77 (real agent/TASK.md, AUDIT_D0.md, REVIEW.md, U1/U2 spec resolutions) has never been merged to main; main still has unresolved_precommit/value:null. Reconcile before D0 rework and before D1.",
-    "Housekeeping: .DS_Store files are tracked (commit 5c21464) -> add .gitignore; AGENTS.md is titled 'CODEX.md' and referenced as CODEX.md in CLAUDE.md, docs/architecture.md, agent/TASK_D0_STARTER.md."
+    "U1 RESOLVED 2026-08-29: pseudo_high gate = pixel-precision lower-95%-CI >= 0.90 AND coverage >= 0.30 of predicted positives (spec/acceptance.yaml precommit.pseudo_high_gate, D7 hard_gates). Never tune on the frozen test.",
+    "U2 RESOLVED 2026-08-29: hair-primary scope; non-hair artifacts as automatic flags; D13 reports artifact-flag coverage (spec/acceptance.yaml D13 hard_gates).",
+    "D0 review 2026-08-30: first Codex D0 = REWORK (D0-1 blocking freeze non-reproducibility, D0-2 missing exclusions, D0-3/D0-4 minor). Codex rework 0326b2a + 707bbce resolves all four. Re-review = PASS (agent/REVIEW.md). Verified: make test-d0 31 pass, validate-d0 PASS, freeze-d0 SKIP, audit-sources SKIP; hashes recomputed; 3 selected + 11 excluded sources; official 425-row SIIM duplicate list captured.",
+    "D0 accepted at 707bbce as the frozen basis for D1. Next stage D1 (source acquisition) NOT started per standing instruction.",
+    "Carry into D1 TASK.md: (1) reports/source_snapshots/source_registry.sha256 holds canonical_sha256(registry), not `sha256sum spec/sources.yaml` - not `shasum -c` compatible; (2) role is a compound enum PRIMARY_A_B - downstream must treat as roles A and B.",
+    "Housekeeping debt: .DS_Store tracked since 5c21464 -> add .gitignore; AGENTS.md titled 'CODEX.md' and referenced as CODEX.md in CLAUDE.md, docs/architecture.md, agent/TASK_D0_STARTER.md."
   ]
 }
