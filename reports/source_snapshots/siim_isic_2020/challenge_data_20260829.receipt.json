@@ -1,0 +1,20 @@
+{
+  "content_length": 58079,
+  "content_type": "text/html",
+  "final_url": "https://challenge.isic-archive.com/data/",
+  "http_status": 200,
+  "purpose": "SOURCE_AND_TERMS",
+  "receipt_version": "1.0.0",
+  "response_headers": {
+    "content-length": "58079",
+    "content-type": "text/html; charset=utf-8"
+  },
+  "retrieval_method": "HTTP_GET",
+  "retrieved_at": "2026-08-29T00:00:00+09:00",
+  "sha256": "8cae889887358eae6b0208740331c171c81389488d07f829f47de1cf164da991",
+  "snapshot_id": "challenge_data_20260829",
+  "snapshot_path": "reports/source_snapshots/siim_isic_2020/challenge_data_20260829.html",
+  "source_id": "siim_isic_2020",
+  "source_url": "https://challenge.isic-archive.com/data/",
+  "stage": "D0"
+}

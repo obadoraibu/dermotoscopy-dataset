@@ -1,0 +1,19 @@
+{
+  "content_length": 14241,
+  "content_type": "application/json",
+  "final_url": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/DAXZ7P",
+  "http_status": 200,
+  "purpose": "SOURCE_AND_TERMS",
+  "receipt_version": "1.0.0",
+  "response_headers": {
+    "content-type": "application/json;charset=UTF-8"
+  },
+  "retrieval_method": "HTTP_GET",
+  "retrieved_at": "2026-08-29T00:00:00+09:00",
+  "sha256": "fd8131649dc304fd7919acd681cd17f26661113409da5a9889ce9cd7559500aa",
+  "snapshot_id": "dataverse_metadata_20260829",
+  "snapshot_path": "reports/source_snapshots/derm12345/dataverse_metadata_20260829.json",
+  "source_id": "derm12345",
+  "source_url": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/DAXZ7P",
+  "stage": "D0"
+}

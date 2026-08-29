@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dermoscopy-dataset.invalid/schemas/source-registry-v1.json",
+  "title": "D0 source registry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["registry_version", "stage", "sources"],
+  "properties": {
+    "registry_version": {"const": "1.0.0"},
+    "stage": {"const": "D0"},
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/source"}
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "selected",
+        "canonical_name",
+        "role",
+        "official_url",
+        "version",
+        "checked_at",
+        "publications",
+        "access",
+        "license",
+        "evidence"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "selected": {"type": "boolean"},
+        "canonical_name": {"type": "string", "minLength": 1},
+        "role": {
+          "enum": ["PRIMARY_A_B", "REFERENCE_R", "EXTERNAL_C", "EXTENDED_QA", "EXCLUDED"]
+        },
+        "official_url": {"type": "string", "format": "uri"},
+        "version": {"$ref": "#/$defs/version"},
+        "checked_at": {"type": "string", "format": "date-time"},
+        "publications": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/publication"}
+        },
+        "access": {"$ref": "#/$defs/access"},
+        "license": {"$ref": "#/$defs/license"},
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/evidence"}
+        }
+      }
+    },
+    "version": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["state", "identifier"],
+      "properties": {
+        "state": {"enum": ["FIXED_RELEASE", "ROLLING_SNAPSHOT", "UNKNOWN"]},
+        "identifier": {"type": "string", "minLength": 1}
+      }
+    },
+    "publication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "doi"],
+      "properties": {
+        "title": {"type": "string", "minLength": 1},
+        "doi": {"type": "string", "minLength": 1}
+      }
+    },
+    "access": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["currently_accessible", "methods"],
+      "properties": {
+        "currently_accessible": {"enum": ["YES", "NO", "UNKNOWN"]},
+        "methods": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/access_method"}
+        }
+      }
+    },
+    "access_method": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "type", "url", "selected", "requires_registration", "notes"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "type": {
+          "enum": [
+            "OFFICIAL_DIRECT",
+            "OFFICIAL_API",
+            "OFFICIAL_REPOSITORY",
+            "MANUAL_REGISTRATION",
+            "KAGGLE_MIRROR"
+          ]
+        },
+        "url": {"type": "string", "format": "uri"},
+        "selected": {"type": "boolean"},
+        "requires_registration": {"enum": ["YES", "NO", "UNKNOWN"]},
+        "notes": {"type": "string", "minLength": 1}
+      }
+    },
+    "license": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "state",
+        "identifier",
+        "authoritative_scope",
+        "terms_url",
+        "authoritative_terms_precedence",
+        "per_item_license_handling",
+        "commercial",
+        "derivatives",
+        "redistribution",
+        "transfer"
+      ],
+      "properties": {
+        "state": {"enum": ["VERIFIED", "RESTRICTED", "UNKNOWN"]},
+        "identifier": {"type": "string", "minLength": 1},
+        "authoritative_scope": {
+          "enum": ["AGGREGATE_RELEASE", "DATASET_RELEASE", "PER_ITEM", "UNKNOWN"]
+        },
+        "terms_url": {"type": "string", "minLength": 1},
+        "authoritative_terms_precedence": {"const": true},
+        "per_item_license_handling": {
+          "enum": ["APPLY_MOST_RESTRICTIVE", "SOURCE_ONLY_NO_ITEM_TERMS", "UNKNOWN"]
+        },
+        "commercial": {"$ref": "#/$defs/permission"},
+        "derivatives": {"$ref": "#/$defs/permission"},
+        "redistribution": {"$ref": "#/$defs/permission"},
+        "transfer": {"$ref": "#/$defs/permission"}
+      }
+    },
+    "permission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "conditions"],
+      "properties": {
+        "status": {"enum": ["ALLOWED", "PROHIBITED", "CONDITIONAL", "UNKNOWN"]},
+        "conditions": {"type": "string", "minLength": 1}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "authority",
+        "purpose",
+        "source_url",
+        "snapshot_path",
+        "receipt_path",
+        "sha256",
+        "checked_at",
+        "expected_markers"
+      ],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "authority": {"const": "PRIMARY_SOURCE"},
+        "purpose": {"enum": ["SOURCE", "TERMS", "SOURCE_AND_TERMS"]},
+        "source_url": {"type": "string", "format": "uri"},
+        "snapshot_path": {
+          "type": "string",
+          "pattern": "^reports/source_snapshots/[A-Za-z0-9._/-]+$"
+        },
+        "receipt_path": {
+          "type": "string",
+          "pattern": "^reports/source_snapshots/[A-Za-z0-9._/-]+\\.receipt\\.json$"
+        },
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "checked_at": {"type": "string", "format": "date-time"},
+        "expected_markers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1}
+        }
+      }
+    }
+  }
+}

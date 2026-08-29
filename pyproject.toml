@@ -1,0 +1,9 @@
+[project]
+name = "dermoscopy-dataset-pipeline"
+version = "0.0.0"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+python_files = ["test_*.py"]

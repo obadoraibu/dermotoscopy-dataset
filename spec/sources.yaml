@@ -1,0 +1,250 @@
+{
+  "registry_version": "1.0.0",
+  "stage": "D0",
+  "sources": [
+    {
+      "id": "siim_isic_2020",
+      "selected": true,
+      "canonical_name": "SIIM-ISIC 2020 Challenge Dataset",
+      "role": "PRIMARY_A_B",
+      "official_url": "https://challenge.isic-archive.com/data/",
+      "version": {
+        "state": "FIXED_RELEASE",
+        "identifier": "2020 training release; dataset DOI 10.34970/2020-ds01"
+      },
+      "checked_at": "2026-08-29T00:00:00+09:00",
+      "publications": [
+        {
+          "title": "A patient-centric dataset of images and metadata for identifying melanomas using clinical context",
+          "doi": "10.1038/s41597-021-00815-z"
+        },
+        {
+          "title": "SIIM-ISIC 2020 Challenge Dataset",
+          "doi": "10.34970/2020-ds01"
+        }
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_challenge_download",
+            "type": "OFFICIAL_DIRECT",
+            "url": "https://challenge.isic-archive.com/data/",
+            "selected": true,
+            "requires_registration": "NO",
+            "notes": "Official frozen challenge JPEG/metadata bundles; D1 must select training assets only."
+          },
+          {
+            "id": "official_isic_api",
+            "type": "OFFICIAL_API",
+            "url": "https://api.isic-archive.com/collections/70/",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official collection API; collection identity must be rechecked before D1 acquisition."
+          }
+        ]
+      },
+      "license": {
+        "state": "VERIFIED",
+        "identifier": "CC BY-NC 4.0",
+        "authoritative_scope": "AGGREGATE_RELEASE",
+        "terms_url": "https://challenge.isic-archive.com/data/",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {
+          "status": "PROHIBITED",
+          "conditions": "The aggregate 2020 release is licensed for non-commercial use under CC BY-NC 4.0."
+        },
+        "derivatives": {
+          "status": "CONDITIONAL",
+          "conditions": "Allowed only with attribution and the CC BY-NC 4.0 non-commercial restriction; per-image terms also apply."
+        },
+        "redistribution": {
+          "status": "CONDITIONAL",
+          "conditions": "Allowed only under the aggregate CC BY-NC 4.0 conditions and any more restrictive authoritative per-image terms."
+        },
+        "transfer": {
+          "status": "CONDITIONAL",
+          "conditions": "Prepared artifacts containing source images inherit attribution and non-commercial restrictions; manifests/scripts are the default transfer form."
+        }
+      },
+      "evidence": [
+        {
+          "id": "challenge_data_20260829",
+          "authority": "PRIMARY_SOURCE",
+          "purpose": "SOURCE_AND_TERMS",
+          "source_url": "https://challenge.isic-archive.com/data/",
+          "snapshot_path": "reports/source_snapshots/siim_isic_2020/challenge_data_20260829.html",
+          "receipt_path": "reports/source_snapshots/siim_isic_2020/challenge_data_20260829.receipt.json",
+          "sha256": "8cae889887358eae6b0208740331c171c81389488d07f829f47de1cf164da991",
+          "checked_at": "2026-08-29T00:00:00+09:00",
+          "expected_markers": [
+            "SIIM-ISIC 2020 Challenge Dataset",
+            "10.34970/2020-ds01",
+            "Creative Commons Attribution-Non Commercial 4.0 International License"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hossain_hair_masks_v2",
+      "selected": true,
+      "canonical_name": "A skin lesion hair mask dataset with fine-grained annotations v2",
+      "role": "REFERENCE_R",
+      "official_url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+      "version": {
+        "state": "FIXED_RELEASE",
+        "identifier": "Version 2; dataset DOI 10.17632/j5ywpd2p27.2"
+      },
+      "checked_at": "2026-08-29T00:00:00+09:00",
+      "publications": [
+        {
+          "title": "A skin lesion hair mask dataset with fine-grained annotations",
+          "doi": "10.1016/j.dib.2023.109249"
+        },
+        {
+          "title": "A skin lesion hair mask dataset with fine-grained annotations v2",
+          "doi": "10.17632/j5ywpd2p27.2"
+        }
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_mendeley_repository",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+            "selected": true,
+            "requires_registration": "NO",
+            "notes": "Official versioned Mendeley Data record exposes the Download All package."
+          }
+        ]
+      },
+      "license": {
+        "state": "VERIFIED",
+        "identifier": "CC BY 4.0",
+        "authoritative_scope": "DATASET_RELEASE",
+        "terms_url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under CC BY 4.0 with required attribution; upstream image terms remain authoritative where applicable."
+        },
+        "derivatives": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under CC BY 4.0 with attribution and indication of changes; upstream image terms remain authoritative."
+        },
+        "redistribution": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under CC BY 4.0 with attribution; redistribution must also satisfy authoritative upstream image terms."
+        },
+        "transfer": {
+          "status": "CONDITIONAL",
+          "conditions": "Prepared artifacts may transfer only with attribution and all applicable upstream source-image terms."
+        }
+      },
+      "evidence": [
+        {
+          "id": "mendeley_v2_20260829",
+          "authority": "PRIMARY_SOURCE",
+          "purpose": "SOURCE_AND_TERMS",
+          "source_url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+          "snapshot_path": "reports/source_snapshots/hossain_hair_masks_v2/mendeley_v2_20260829.html",
+          "receipt_path": "reports/source_snapshots/hossain_hair_masks_v2/mendeley_v2_20260829.receipt.json",
+          "sha256": "12ee6ad0ac254c21459bff59727d85ebc459839547f85c7b92775857ca2f4ce0",
+          "checked_at": "2026-08-29T00:00:00+09:00",
+          "expected_markers": [
+            "10.17632/j5ywpd2p27.2",
+            "CC BY 4.0",
+            "fine-grained annotations"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "derm12345",
+      "selected": true,
+      "canonical_name": "DERM12345",
+      "role": "EXTERNAL_C",
+      "official_url": "https://doi.org/10.7910/DVN/DAXZ7P",
+      "version": {
+        "state": "FIXED_RELEASE",
+        "identifier": "Harvard Dataverse v2.1, released 2025-04-02; dataset DOI 10.7910/DVN/DAXZ7P"
+      },
+      "checked_at": "2026-08-29T00:00:00+09:00",
+      "publications": [
+        {
+          "title": "DERM12345: A Large, Multisource Dermatoscopic Skin Lesion Dataset with 40 Subclasses",
+          "doi": "10.1038/s41597-024-04104-3"
+        },
+        {
+          "title": "DERM12345",
+          "doi": "10.7910/DVN/DAXZ7P"
+        }
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_harvard_dataverse",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://doi.org/10.7910/DVN/DAXZ7P",
+            "selected": true,
+            "requires_registration": "NO",
+            "notes": "Persistent dataset DOI resolves to the official Harvard Dataverse record."
+          },
+          {
+            "id": "official_dataverse_api",
+            "type": "OFFICIAL_API",
+            "url": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/DAXZ7P",
+            "selected": true,
+            "requires_registration": "NO",
+            "notes": "Official Dataverse metadata API; D1 may derive immutable file identifiers from this record."
+          }
+        ]
+      },
+      "license": {
+        "state": "VERIFIED",
+        "identifier": "CC BY 4.0",
+        "authoritative_scope": "DATASET_RELEASE",
+        "terms_url": "https://doi.org/10.7910/DVN/DAXZ7P",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under the recorded CC BY 4.0 release with attribution and any authoritative per-item restrictions."
+        },
+        "derivatives": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under CC BY 4.0 with attribution and indication of changes; per-item terms also apply."
+        },
+        "redistribution": {
+          "status": "CONDITIONAL",
+          "conditions": "Permitted under CC BY 4.0 with attribution, subject to the most restrictive authoritative per-item terms."
+        },
+        "transfer": {
+          "status": "CONDITIONAL",
+          "conditions": "Prepared artifacts may transfer with attribution only after the release gate rechecks authoritative item-level terms."
+        }
+      },
+      "evidence": [
+        {
+          "id": "dataverse_metadata_20260829",
+          "authority": "PRIMARY_SOURCE",
+          "purpose": "SOURCE_AND_TERMS",
+          "source_url": "https://dataverse.harvard.edu/api/datasets/:persistentId/?persistentId=doi:10.7910/DVN/DAXZ7P",
+          "snapshot_path": "reports/source_snapshots/derm12345/dataverse_metadata_20260829.json",
+          "receipt_path": "reports/source_snapshots/derm12345/dataverse_metadata_20260829.receipt.json",
+          "sha256": "fd8131649dc304fd7919acd681cd17f26661113409da5a9889ce9cd7559500aa",
+          "checked_at": "2026-08-29T00:00:00+09:00",
+          "expected_markers": [
+            "DERM12345",
+            "DVN/DAXZ7P",
+            "CC BY 4.0"
+          ]
+        }
+      ]
+    }
+  ]
+}

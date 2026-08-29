@@ -1,0 +1,19 @@
+{
+  "content_length": 130993,
+  "content_type": "text/html",
+  "final_url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+  "http_status": 200,
+  "purpose": "SOURCE_AND_TERMS",
+  "receipt_version": "1.0.0",
+  "response_headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "retrieval_method": "HTTP_GET",
+  "retrieved_at": "2026-08-29T00:00:00+09:00",
+  "sha256": "12ee6ad0ac254c21459bff59727d85ebc459839547f85c7b92775857ca2f4ce0",
+  "snapshot_id": "mendeley_v2_20260829",
+  "snapshot_path": "reports/source_snapshots/hossain_hair_masks_v2/mendeley_v2_20260829.html",
+  "source_id": "hossain_hair_masks_v2",
+  "source_url": "https://data.mendeley.com/datasets/j5ywpd2p27/2",
+  "stage": "D0"
+}
