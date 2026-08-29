@@ -1,6 +1,32 @@
+# Conflict / decision log. Entries stay here after resolution for traceability.
+# Live authoritative gate values live in spec/acceptance.yaml.
+
 U1:
   name: pseudo_high numeric precision gate
-  status: UNRESOLVED_FROM_SOURCE
-  value: null
-  must_be_frozen_before: D7 frozen reference test evaluation
-  forbidden: derive or tune this value from frozen-test results
+  status: RESOLVED
+  resolved_on: 2026-08-29
+  resolved_by: project owner (human)
+  decision: >
+    Adopt the docs/deep-research-report.md recommendation verbatim as the
+    precommitted gate: pixel precision, lower bound of the 95% bootstrap CI
+    >= 0.90, AND usable pseudo_high coverage >= 0.30 of predicted positives.
+    Both must hold or pseudo_high must not be emitted.
+  recorded_in: spec/acceptance.yaml precommit.pseudo_high_gate; D7 hard_gates
+  must_be_fixed_before: evaluation on frozen reference test
+  forbidden: derive, tune or alter these values after observing frozen-test results
+
+U2:
+  name: artifact-type breadth vs hair-centric v1 scope
+  status: RESOLVED
+  resolved_on: 2026-08-29
+  resolved_by: project owner (human)
+  decision: >
+    Keep hair as the primary artifact for v1 (the research report's documented
+    scientific decision). Non-hair artifacts are retained in the master schema
+    as lightweight automatic flags (has_ruler / has_marker / has_bubbles /
+    has_border / has_reflection / ...). D13 must report artifact-flag coverage
+    per source and per split from frozen artifacts, so the delivered dataset
+    demonstrably contains a diversity of artifact types (contract Stage-1
+    requirement "разнообразие типов артефактов").
+  recorded_in: spec/acceptance.yaml D13 hard_gates
+  blocks: nothing

@@ -1,13 +1,18 @@
 {
   "project": "dermoscopy-dataset-v1",
   "current_stage": "D0",
-  "status": "READY_FOR_CLAUDE",
-  "attempt": 0,
+  "status": "D0_REVIEW_REWORK",
+  "attempt": 1,
   "last_accepted_commit": null,
-  "active_task": null,
+  "active_task": "agent/TASK.md",
   "blockers": [],
   "notes": [
     "D10 grouped split is intentionally required before D9 synthesis.",
-    "pseudo_high_min_precision is unresolved in source material and must not be invented from frozen test."
+    "Scaffold audit 2026-08-29 (agent/AUDIT_D0.md): no critical contradiction vs docs/deep-research-report.md or docs/contract.pdf blocks D0.",
+    "U1 RESOLVED 2026-08-29 by project owner: pseudo_high gate = pixel-precision lower-95%-CI >= 0.90 AND coverage >= 0.30 of predicted positives. Frozen in spec/acceptance.yaml precommit.pseudo_high_gate and D7 hard_gates. Must not be tuned on the frozen test.",
+    "U2 RESOLVED 2026-08-29 by project owner: hair-primary scope; non-hair artifacts as automatic flags; D13 reports artifact-flag coverage. Frozen in spec/acceptance.yaml D13 hard_gates.",
+    "D0 review 2026-08-30 (agent/REVIEW.md): outcome REWORK. Codex ran on main (commits 1316385, f3dfa39) from TASK_D0_STARTER.md; agent/TASK.md was not on main. The 4 D0 hard gates + make test-d0 PASS; 3 selected-source entries and snapshots verified genuine. Blocking defect D0-1: make freeze-d0 FAILS on the committed tree because the freeze signature keys on live HEAD, so idempotency SKIP and clean-checkout reproduction are broken. D0-2: 11 audited-but-excluded sources not recorded (needed for D13 traceability). D0-3/D0-4 minor.",
+    "COORDINATION: branch claude/dermoscopy-audit-d0-task-40fa77 (real agent/TASK.md, AUDIT_D0.md, REVIEW.md, U1/U2 spec resolutions) has never been merged to main; main still has unresolved_precommit/value:null. Reconcile before D0 rework and before D1.",
+    "Housekeeping: .DS_Store files are tracked (commit 5c21464) -> add .gitignore; AGENTS.md is titled 'CODEX.md' and referenced as CODEX.md in CLAUDE.md, docs/architecture.md, agent/TASK_D0_STARTER.md."
   ]
 }

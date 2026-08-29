@@ -47,12 +47,23 @@ targets:
     clean_test: 900
     test_variants_per_clean: 1
   rule: target failure must not be repaired by weakening a frozen quality threshold
-unresolved_precommit:
-  pseudo_high_min_precision:
-    value: null
-    status: UNRESOLVED_FROM_SOURCE
+precommit:
+  pseudo_high_gate:
+    status: RESOLVED
+    resolved_on: 2026-08-29
+    resolved_by: project owner (human)
+    basis: docs/deep-research-report.md recommendation, accepted verbatim
+    precision:
+      metric: pixel precision, lower bound of the 95% bootstrap CI
+      comparator: '>='
+      threshold: 0.90
+    coverage:
+      metric: usable pseudo_high coverage as a fraction of predicted positives
+      comparator: '>='
+      threshold: 0.30
+    combine: both conditions must hold, else pseudo_high must not be emitted
     must_be_fixed_before: evaluation on frozen reference test
-    rule: do not invent or tune this value on the frozen test
+    rule: do not tune or alter these values after observing frozen reference test results
 stages:
   D0:
     name: Research freeze
@@ -181,7 +192,8 @@ stages:
     - precision/recall/Dice/IoU with bootstrap uncertainty are reported on independent public reference labels
     - source-wise coverage is reported
     - topology/OOD/disagreement diagnostics are reported
-    - pseudo_high passes the precommitted precision gate or the stage FAILS
+    - pseudo_high passes the precommitted precision gate (precommit.pseudo_high_gate.precision - pixel-precision lower 95% bootstrap CI >= 0.90) or the stage FAILS
+    - pseudo_high passes the precommitted coverage co-gate (precommit.pseudo_high_gate.coverage - usable pseudo_high coverage >= 0.30 of predicted positives) or the stage FAILS
     - no threshold is altered after observing frozen test results
     acceptance_commands:
     - make test-d7
@@ -289,6 +301,9 @@ stages:
     hard_gates:
     - source, license, filtering, composition, split, hair distribution, pseudo-label, duplicate and limitation
       tables are generated from frozen artifacts
+    - non-hair artifact-flag coverage (ruler/marker/bubbles/border/reflection and any other emitted flags)
+      is reported per source and per split from frozen artifacts (U2 resolution - hair-primary scope,
+      other artifact types documented as automatic flags)
     - required figures are generated from frozen artifacts
     - every source/filter/split/license/limitation claim is traceable
     - UNKNOWN and redistribution limitations are explicit
