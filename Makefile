@@ -1,4 +1,4 @@
-.PHONY: test-d0 validate-d0 freeze-d0
+.PHONY: test-d0 validate-d0 freeze-d0 audit-sources
 
 PYTHON ?= python3
 
@@ -9,4 +9,7 @@ validate-d0:
 	$(PYTHON) scripts/source_registry.py validate
 
 freeze-d0:
-	$(PYTHON) scripts/source_registry.py freeze
+	$(PYTHON) scripts/source_registry.py freeze $(if $(FORCE_NEW_VERSION),--force-new-version,)
+
+audit-sources:
+	$(PYTHON) scripts/data/00_audit_sources.py --config spec/sources.yaml $(if $(FORCE_NEW_VERSION),--force-new-version,)

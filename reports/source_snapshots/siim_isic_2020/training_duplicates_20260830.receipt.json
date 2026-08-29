@@ -1,0 +1,22 @@
+{
+  "content_length": 11500,
+  "content_type": "text/csv",
+  "final_url": "https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_Duplicates.csv",
+  "http_status": 200,
+  "purpose": "DUPLICATE_LIST",
+  "receipt_version": "1.0.0",
+  "response_headers": {
+    "content-length": "11500",
+    "content-type": "text/csv; charset=utf-8",
+    "etag": "\"62992a2252b492095a54dbc5ce0d5b3e\"",
+    "last-modified": "Fri, 19 Sep 2025 06:28:07 GMT"
+  },
+  "retrieval_method": "HTTP_GET",
+  "retrieved_at": "2026-08-29T16:32:09Z",
+  "sha256": "ddfd6c2d42430bd3581f3b2116bdb1433462a7109c715a02bf7f51115fcfabce",
+  "snapshot_id": "training_duplicates_20260830",
+  "snapshot_path": "reports/source_snapshots/siim_isic_2020/training_duplicates_20260830.csv",
+  "source_id": "siim_isic_2020",
+  "source_url": "https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_Duplicates.csv",
+  "stage": "D0"
+}

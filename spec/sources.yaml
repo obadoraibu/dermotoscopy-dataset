@@ -12,7 +12,7 @@
         "state": "FIXED_RELEASE",
         "identifier": "2020 training release; dataset DOI 10.34970/2020-ds01"
       },
-      "checked_at": "2026-08-29T00:00:00+09:00",
+      "checked_at": "2026-08-29T15:10:32Z",
       "publications": [
         {
           "title": "A patient-centric dataset of images and metadata for identifying melanomas using clinical context",
@@ -41,6 +41,14 @@
             "selected": false,
             "requires_registration": "NO",
             "notes": "Official collection API; collection identity must be rechecked before D1 acquisition."
+          },
+          {
+            "id": "official_duplicate_list",
+            "type": "OFFICIAL_DIRECT",
+            "url": "https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_Duplicates.csv",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official 425-image duplicate list linked from the challenge data page; evidence only in D0."
           }
         ]
       },
@@ -77,11 +85,25 @@
           "snapshot_path": "reports/source_snapshots/siim_isic_2020/challenge_data_20260829.html",
           "receipt_path": "reports/source_snapshots/siim_isic_2020/challenge_data_20260829.receipt.json",
           "sha256": "8cae889887358eae6b0208740331c171c81389488d07f829f47de1cf164da991",
-          "checked_at": "2026-08-29T00:00:00+09:00",
+          "checked_at": "2026-08-29T15:10:32Z",
           "expected_markers": [
             "SIIM-ISIC 2020 Challenge Dataset",
             "10.34970/2020-ds01",
             "Creative Commons Attribution-Non Commercial 4.0 International License"
+          ]
+        },
+        {
+          "id": "training_duplicates_20260830",
+          "authority": "PRIMARY_SOURCE",
+          "purpose": "DUPLICATE_LIST",
+          "source_url": "https://isic-archive.s3.amazonaws.com/challenges/2020/ISIC_2020_Training_Duplicates.csv",
+          "snapshot_path": "reports/source_snapshots/siim_isic_2020/training_duplicates_20260830.csv",
+          "receipt_path": "reports/source_snapshots/siim_isic_2020/training_duplicates_20260830.receipt.json",
+          "sha256": "ddfd6c2d42430bd3581f3b2116bdb1433462a7109c715a02bf7f51115fcfabce",
+          "checked_at": "2026-08-29T16:32:09Z",
+          "expected_markers": [
+            "image_name_1,image_name_2",
+            "ISIC_0079038,ISIC_8521950"
           ]
         }
       ]
@@ -96,7 +118,7 @@
         "state": "FIXED_RELEASE",
         "identifier": "Version 2; dataset DOI 10.17632/j5ywpd2p27.2"
       },
-      "checked_at": "2026-08-29T00:00:00+09:00",
+      "checked_at": "2026-08-29T15:12:09Z",
       "publications": [
         {
           "title": "A skin lesion hair mask dataset with fine-grained annotations",
@@ -153,7 +175,7 @@
           "snapshot_path": "reports/source_snapshots/hossain_hair_masks_v2/mendeley_v2_20260829.html",
           "receipt_path": "reports/source_snapshots/hossain_hair_masks_v2/mendeley_v2_20260829.receipt.json",
           "sha256": "12ee6ad0ac254c21459bff59727d85ebc459839547f85c7b92775857ca2f4ce0",
-          "checked_at": "2026-08-29T00:00:00+09:00",
+          "checked_at": "2026-08-29T15:12:09Z",
           "expected_markers": [
             "10.17632/j5ywpd2p27.2",
             "CC BY 4.0",
@@ -172,7 +194,7 @@
         "state": "FIXED_RELEASE",
         "identifier": "Harvard Dataverse v2.1, released 2025-04-02; dataset DOI 10.7910/DVN/DAXZ7P"
       },
-      "checked_at": "2026-08-29T00:00:00+09:00",
+      "checked_at": "2026-08-29T15:40:35Z",
       "publications": [
         {
           "title": "DERM12345: A Large, Multisource Dermatoscopic Skin Lesion Dataset with 40 Subclasses",
@@ -237,7 +259,7 @@
           "snapshot_path": "reports/source_snapshots/derm12345/dataverse_metadata_20260829.json",
           "receipt_path": "reports/source_snapshots/derm12345/dataverse_metadata_20260829.receipt.json",
           "sha256": "fd8131649dc304fd7919acd681cd17f26661113409da5a9889ce9cd7559500aa",
-          "checked_at": "2026-08-29T00:00:00+09:00",
+          "checked_at": "2026-08-29T15:40:35Z",
           "expected_markers": [
             "DERM12345",
             "DVN/DAXZ7P",
@@ -245,6 +267,421 @@
           ]
         }
       ]
+    },
+    {
+      "id": "milk10k",
+      "selected": false,
+      "exclusion_reason": "Extended-QA source only: MONET concept probabilities are not pixel hair masks and are not required for the v1 frozen gates.",
+      "canonical_name": "MILK10k",
+      "role": "EXCLUDED",
+      "official_url": "https://api.isic-archive.com/doi/milk10k/",
+      "version": {
+        "state": "FIXED_RELEASE",
+        "identifier": "Dataset DOI 10.34970/648456"
+      },
+      "publications": [
+        {
+          "title": "MILK10k: A Hierarchical Multimodal Imaging-Learning Toolkit for Diagnosing Pigmented and Nonpigmented Skin Cancer and its Simulators",
+          "doi": "10.1016/j.jid.2025.06.1594"
+        },
+        {"title": "MILK10k dataset", "doi": "10.34970/648456"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_isic_repository",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://api.isic-archive.com/doi/milk10k/",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official ISIC DOI page and complete bundle; excluded from the v1 build."
+          }
+        ]
+      },
+      "license": {
+        "state": "RESTRICTED",
+        "identifier": "CC BY-NC 4.0",
+        "authoritative_scope": "DATASET_RELEASE",
+        "terms_url": "https://api.isic-archive.com/doi/milk10k/",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {"status": "PROHIBITED", "conditions": "Non-commercial use only."},
+        "derivatives": {"status": "CONDITIONAL", "conditions": "Attribution and non-commercial restrictions apply."},
+        "redistribution": {"status": "CONDITIONAL", "conditions": "Attribution and non-commercial restrictions apply."},
+        "transfer": {"status": "CONDITIONAL", "conditions": "Transfer is subject to attribution and non-commercial restrictions."}
+      }
+    },
+    {
+      "id": "hiba",
+      "selected": false,
+      "exclusion_reason": "Licence is UNKNOWN in verified material and requires separate legal clearance before inclusion.",
+      "canonical_name": "Hospital Italiano de Buenos Aires Skin Lesions",
+      "role": "EXCLUDED",
+      "official_url": "https://api.isic-archive.com/collections/251/",
+      "version": {"state": "FIXED_RELEASE", "identifier": "ISIC collection 251; dataset DOI 10.34970/587329"},
+      "publications": [
+        {"title": "Hospital Italiano de Buenos Aires Skin Lesions dataset", "doi": "10.34970/587329"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_isic_collection",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://api.isic-archive.com/collections/251/",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official ISIC collection; excluded pending license clearance."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified primary license evidence."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified primary license evidence."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified primary license evidence."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — legal review is required."}
+      }
+    },
+    {
+      "id": "ham10000",
+      "selected": false,
+      "exclusion_reason": "Nested in ISIC 2018 Task 3 and ISIC 2019; it is not an independent cohort and creates cross-source leakage risk.",
+      "canonical_name": "HAM10000 original release",
+      "role": "EXCLUDED",
+      "official_url": "https://doi.org/10.7910/DVN/DBW86T",
+      "version": {"state": "FIXED_RELEASE", "identifier": "Harvard Dataverse dataset DOI 10.7910/DVN/DBW86T"},
+      "publications": [
+        {"title": "The HAM10000 dataset", "doi": "10.1038/sdata.2018.161"},
+        {"title": "HAM10000 data release", "doi": "10.7910/DVN/DBW86T"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_dataverse_record",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://doi.org/10.7910/DVN/DBW86T",
+            "selected": false,
+            "requires_registration": "UNKNOWN",
+            "notes": "Original release; standalone authoritative transfer terms were not re-snapshotted in D0."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN for the standalone release; ISIC collection terms do not override it."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN for the standalone authoritative release."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN for the standalone authoritative release."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN for the standalone authoritative release."}
+      }
+    },
+    {
+      "id": "bcn20000",
+      "selected": false,
+      "exclusion_reason": "Component of the ISIC 2019 aggregate; not independent and subject to acquisition-site confounding.",
+      "canonical_name": "BCN20000: Dermoscopic Lesions in the Wild",
+      "role": "EXCLUDED",
+      "official_url": "https://api.isic-archive.com/collections/249/",
+      "version": {"state": "FIXED_RELEASE", "identifier": "ISIC collection 249"},
+      "publications": [
+        {"title": "BCN20000: Dermoscopic Lesions in the Wild", "doi": "10.1038/s41597-024-03387-w"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_isic_collection",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://api.isic-archive.com/collections/249/",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official ISIC collection; excluded as a non-independent cohort."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — standalone source terms were not verified."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — standalone source terms were not verified."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — standalone source terms were not verified."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — legal review is required."}
+      }
+    },
+    {
+      "id": "isic2019",
+      "selected": false,
+      "exclusion_reason": "Aggregates BCN20000, HAM10000 and MSK; inclusion would inject known overlap and leakage.",
+      "canonical_name": "ISIC 2019 Challenge Dataset",
+      "role": "EXCLUDED",
+      "official_url": "https://challenge.isic-archive.com/data/",
+      "version": {"state": "FIXED_RELEASE", "identifier": "2019 Challenge aggregate release"},
+      "publications": [
+        {"title": "ISIC 2019 Challenge aggregate dataset", "doi": "UNKNOWN"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_challenge_bundle",
+            "type": "OFFICIAL_DIRECT",
+            "url": "https://challenge.isic-archive.com/data/",
+            "selected": false,
+            "requires_registration": "NO",
+            "notes": "Official challenge bundle; excluded because its components overlap."
+          }
+        ]
+      },
+      "license": {
+        "state": "RESTRICTED",
+        "identifier": "CC BY-NC 4.0",
+        "authoritative_scope": "AGGREGATE_RELEASE",
+        "terms_url": "https://challenge.isic-archive.com/data/",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {"status": "PROHIBITED", "conditions": "Non-commercial use only."},
+        "derivatives": {"status": "CONDITIONAL", "conditions": "Attribution, non-commercial and authoritative component terms apply."},
+        "redistribution": {"status": "CONDITIONAL", "conditions": "Attribution, non-commercial and authoritative component terms apply."},
+        "transfer": {"status": "CONDITIONAL", "conditions": "Transfer is subject to aggregate and component restrictions."}
+      }
+    },
+    {
+      "id": "pad_ufes_20",
+      "selected": false,
+      "exclusion_reason": "Clinical smartphone modality, not dermoscopy.",
+      "canonical_name": "PAD-UFES-20",
+      "role": "EXCLUDED",
+      "official_url": "https://doi.org/10.1016/j.dib.2020.106221",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "PAD-UFES-20: A skin lesion dataset composed of patient data and clinical images collected from smartphones", "doi": "10.1016/j.dib.2020.106221"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_paper_record",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://doi.org/10.1016/j.dib.2020.106221",
+            "selected": false,
+            "requires_registration": "UNKNOWN",
+            "notes": "Paper record only; exact authoritative data repository URL and license were not verified in this audit."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — exact data license was not verified."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — exact data license was not verified."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — exact data license was not verified."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — exact data license was not verified."}
+      }
+    },
+    {
+      "id": "ph2",
+      "selected": false,
+      "exclusion_reason": "Research/education only; redistribution and commercial use are prohibited, and 200 images are not needed for the core build.",
+      "canonical_name": "PH2 Database",
+      "role": "EXCLUDED",
+      "official_url": "https://www.fc.up.pt/addi/ph2%20database.html",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "PH2 — A dermoscopic image database for research and benchmarking", "doi": "UNKNOWN"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_registration_page",
+            "type": "MANUAL_REGISTRATION",
+            "url": "https://www.fc.up.pt/addi/ph2%20database.html",
+            "selected": false,
+            "requires_registration": "YES",
+            "notes": "Official university registration/download page."
+          }
+        ]
+      },
+      "license": {
+        "state": "RESTRICTED",
+        "identifier": "custom research/education-only terms",
+        "authoritative_scope": "DATASET_RELEASE",
+        "terms_url": "https://www.fc.up.pt/addi/ph2%20database.html",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "SOURCE_ONLY_NO_ITEM_TERMS",
+        "commercial": {"status": "PROHIBITED", "conditions": "Commercial use is prohibited."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — derivative rights were not verified."},
+        "redistribution": {"status": "PROHIBITED", "conditions": "Source-image redistribution is prohibited."},
+        "transfer": {"status": "PROHIBITED", "conditions": "Source images cannot be transferred in a prepared dataset."}
+      }
+    },
+    {
+      "id": "derm7pt",
+      "selected": false,
+      "exclusion_reason": "Mixed clinical and dermoscopic modality; dataset licence is not verified.",
+      "canonical_name": "Seven-Point Checklist Dermatology Dataset",
+      "role": "EXCLUDED",
+      "official_url": "http://derm.cs.sfu.ca",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "Seven-Point Checklist and Skin Lesion Classification using Multitask Multimodal Neural Nets", "doi": "10.1109/JBHI.2018.2824327"}
+      ],
+      "access": {
+        "currently_accessible": "UNKNOWN",
+        "methods": [
+          {
+            "id": "official_project_page",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "http://derm.cs.sfu.ca",
+            "selected": false,
+            "requires_registration": "UNKNOWN",
+            "notes": "Landing/reference page exists; current payload access was not verified."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified dataset license."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified dataset license."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — no verified dataset license."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — legal review is required."}
+      }
+    },
+    {
+      "id": "shd",
+      "selected": false,
+      "exclusion_reason": "Research Use Agreement prohibits derivative works and redistribution, so it cannot support a transferable derived dataset.",
+      "canonical_name": "Skin Hair Dataset (SHD)",
+      "role": "EXCLUDED",
+      "official_url": "https://skin-hairdataset.github.io/SHD/",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "Skin Hair Dataset project benchmark", "doi": "UNKNOWN"}
+      ],
+      "access": {
+        "currently_accessible": "YES",
+        "methods": [
+          {
+            "id": "official_project_page",
+            "type": "MANUAL_REGISTRATION",
+            "url": "https://skin-hairdataset.github.io/SHD/",
+            "selected": false,
+            "requires_registration": "YES",
+            "notes": "Official agreement page links a user-specific download."
+          }
+        ]
+      },
+      "license": {
+        "state": "RESTRICTED",
+        "identifier": "custom research use agreement",
+        "authoritative_scope": "DATASET_RELEASE",
+        "terms_url": "https://skin-hairdataset.github.io/SHD/",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "APPLY_MOST_RESTRICTIVE",
+        "commercial": {"status": "PROHIBITED", "conditions": "Personal non-commercial research only."},
+        "derivatives": {"status": "PROHIBITED", "conditions": "Derivative works are prohibited."},
+        "redistribution": {"status": "PROHIBITED", "conditions": "Redistribution and publishing are prohibited."},
+        "transfer": {"status": "PROHIBITED", "conditions": "The downloaded or prepared dataset cannot be transferred."}
+      }
+    },
+    {
+      "id": "jutte_benchmark",
+      "selected": false,
+      "exclusion_reason": "No verified openly downloadable package; data are available only upon reasonable request, so this is literature precedent only.",
+      "canonical_name": "Jutte synthetic hair benchmark",
+      "role": "EXCLUDED",
+      "official_url": "https://doi.org/10.1117/1.JBO.29.11.116003",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "Advancing dermoscopy through a synthetic hair benchmark dataset and deep learning-based hair removal", "doi": "10.1117/1.JBO.29.11.116003"}
+      ],
+      "access": {
+        "currently_accessible": "NO",
+        "methods": [
+          {
+            "id": "official_publisher_record",
+            "type": "MANUAL_REGISTRATION",
+            "url": "https://doi.org/10.1117/1.JBO.29.11.116003",
+            "selected": false,
+            "requires_registration": "YES",
+            "notes": "Paper says data are available upon reasonable request; no open package was verified."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — requested dataset terms were not verified."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — requested dataset terms were not verified."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — requested dataset terms were not verified."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — requested dataset terms were not verified."}
+      }
+    },
+    {
+      "id": "dullrazor",
+      "selected": false,
+      "exclusion_reason": "This is a 1997 hair-removal algorithm and paper, not a canonical downloadable dataset.",
+      "canonical_name": "DullRazor algorithm",
+      "role": "EXCLUDED",
+      "official_url": "https://doi.org/10.1016/S0010-4825(97)00020-6",
+      "version": {"state": "UNKNOWN", "identifier": "UNKNOWN"},
+      "publications": [
+        {"title": "DullRazor: a software approach to hair removal from images", "doi": "10.1016/S0010-4825(97)00020-6"}
+      ],
+      "access": {
+        "currently_accessible": "NO",
+        "methods": [
+          {
+            "id": "official_publisher_record",
+            "type": "OFFICIAL_REPOSITORY",
+            "url": "https://doi.org/10.1016/S0010-4825(97)00020-6",
+            "selected": false,
+            "requires_registration": "UNKNOWN",
+            "notes": "Algorithm paper only; no canonical dataset payload exists."
+          }
+        ]
+      },
+      "license": {
+        "state": "UNKNOWN",
+        "identifier": "UNKNOWN",
+        "authoritative_scope": "UNKNOWN",
+        "terms_url": "UNKNOWN",
+        "authoritative_terms_precedence": true,
+        "per_item_license_handling": "UNKNOWN",
+        "commercial": {"status": "UNKNOWN", "conditions": "UNKNOWN — there is no verified dataset license."},
+        "derivatives": {"status": "UNKNOWN", "conditions": "UNKNOWN — there is no verified dataset license."},
+        "redistribution": {"status": "UNKNOWN", "conditions": "UNKNOWN — there is no verified dataset license."},
+        "transfer": {"status": "UNKNOWN", "conditions": "UNKNOWN — there is no verified dataset license."}
+      }
     }
   ]
 }

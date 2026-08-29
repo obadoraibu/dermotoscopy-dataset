@@ -42,6 +42,7 @@ ALLOWED_SNAPSHOT_CONTENT_TYPES = {
     "text/plain",
     "text/xml",
 }
+DUPLICATE_LIST_CONTENT_TYPES = {"application/csv", "text/csv"}
 
 
 @dataclass(frozen=True, order=True)
@@ -78,10 +79,21 @@ def sha256_file(path: Path) -> str:
 
 
 def canonical_sha256(value: Any) -> str:
-    encoded = json.dumps(
-        value, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    return sha256_bytes(canonical_registry_bytes(value))
+
+
+def canonical_registry_bytes(value: Any) -> bytes:
+    """Return the one canonical serialization used for D0 content hashes."""
+
+    return (
+        json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n"
     ).encode("utf-8")
-    return sha256_bytes(encoded)
+
+
+def normalize_registry(value: Any) -> Any:
+    """Round-trip through canonical JSON without defaulting or coercing values."""
+
+    return json.loads(canonical_registry_bytes(value))
 
 
 def load_json_yaml(path: Path) -> Any:
@@ -93,7 +105,8 @@ def load_json_yaml(path: Path) -> Any:
         raise RegistryError(f"required file does not exist: {path}") from exc
     except json.JSONDecodeError as exc:
         raise RegistryError(
-            f"{path} must use dependency-free JSON-compatible YAML syntax: {exc}"
+            f"{path} is intentionally restricted to JSON-subset YAML; "
+            f"non-JSON YAML syntax is rejected: {exc}"
         ) from exc
 
 
@@ -142,6 +155,10 @@ def _is_datetime(value: str) -> bool:
     return parsed.tzinfo is not None and parsed.utcoffset() is not None
 
 
+def _is_utc_datetime(value: str) -> bool:
+    return value.endswith("Z") and _is_datetime(value)
+
+
 def _schema_issues(
     value: Any,
     schema: Mapping[str, Any],
@@ -154,6 +171,14 @@ def _schema_issues(
         return _schema_issues(value, _resolve_ref(root_schema, schema["$ref"]), root_schema, path)
 
     issues: list[ValidationIssue] = []
+    for subschema in schema.get("allOf", []):
+        issues.extend(_schema_issues(value, subschema, root_schema, path))
+    condition = schema.get("if")
+    if isinstance(condition, Mapping):
+        condition_matches = not _schema_issues(value, condition, root_schema, path)
+        branch = schema.get("then" if condition_matches else "else")
+        if isinstance(branch, Mapping):
+            issues.extend(_schema_issues(value, branch, root_schema, path))
     expected_type = schema.get("type")
     if expected_type is not None and not _json_type_matches(value, expected_type):
         return [
@@ -190,6 +215,12 @@ def _schema_issues(
             issues.append(
                 ValidationIssue(
                     "SCHEMA_MIN_ITEMS", path, f"requires at least {schema['minItems']} item(s)"
+                )
+            )
+        if "maxItems" in schema and len(value) > schema["maxItems"]:
+            issues.append(
+                ValidationIssue(
+                    "SCHEMA_MAX_ITEMS", path, f"allows at most {schema['maxItems']} item(s)"
                 )
             )
         if schema.get("uniqueItems"):
@@ -344,7 +375,9 @@ def _verify_evidence(
                 )
             )
         try:
-            _safe_snapshot_content_type(str(receipt_data.get("content_type", "")))
+            _safe_snapshot_content_type(
+                str(receipt_data.get("content_type", "")), str(evidence.get("purpose", ""))
+            )
         except RegistryError as exc:
             issues.append(ValidationIssue("RECEIPT_CONTENT_TYPE", f"{path}.receipt_path", str(exc)))
         if snapshot.stat().st_size > MAX_SNAPSHOT_BYTES:
@@ -438,6 +471,31 @@ def validate_registry_document(
                 )
             )
         if source.get("selected") is True:
+            checked_at = source.get("checked_at")
+            if checked_at is None:
+                issues.append(
+                    ValidationIssue(
+                        "SELECTED_CHECKED_AT_REQUIRED",
+                        f"{path}.checked_at",
+                        "selected source requires a snapshot-backed UTC access timestamp",
+                    )
+                )
+            elif not isinstance(checked_at, str) or not _is_utc_datetime(checked_at):
+                issues.append(
+                    ValidationIssue(
+                        "CHECKED_AT_NOT_UTC",
+                        f"{path}.checked_at",
+                        "selected source checked_at must be an RFC 3339 UTC timestamp ending in Z",
+                    )
+                )
+            if source.get("exclusion_reason") not in {None, ""}:
+                issues.append(
+                    ValidationIssue(
+                        "SELECTED_SOURCE_HAS_EXCLUSION",
+                        f"{path}.exclusion_reason",
+                        "selected source cannot carry an exclusion reason",
+                    )
+                )
             official_host = urlparse(str(source.get("official_url", ""))).hostname or ""
             if official_host == "kaggle.com" or official_host.endswith(".kaggle.com"):
                 issues.append(
@@ -465,6 +523,16 @@ def validate_registry_document(
                         "NO_SELECTED_OFFICIAL_ACQUISITION",
                         f"{path}.access.methods",
                         "at least one non-Kaggle acquisition method must be selected",
+                    )
+                )
+        elif source.get("selected") is False:
+            exclusion_reason = source.get("exclusion_reason")
+            if not isinstance(exclusion_reason, str) or not exclusion_reason.strip():
+                issues.append(
+                    ValidationIssue(
+                        "EXCLUSION_REASON_REQUIRED",
+                        f"{path}.exclusion_reason",
+                        "excluded source requires a non-empty exclusion reason",
                     )
                 )
 
@@ -541,6 +609,17 @@ def validate_registry_document(
                 )
             )
             for evidence_index, item in enumerate(evidence_items):
+                evidence_checked_at = item.get("checked_at")
+                if not isinstance(evidence_checked_at, str) or not _is_utc_datetime(
+                    evidence_checked_at
+                ):
+                    issues.append(
+                        ValidationIssue(
+                            "EVIDENCE_CHECKED_AT_NOT_UTC",
+                            f"{path}.evidence[{evidence_index}].checked_at",
+                            "evidence checked_at must be an RFC 3339 UTC timestamp ending in Z",
+                        )
+                    )
                 if str(item.get("source_url")) not in configured_urls:
                     issues.append(
                         ValidationIssue(
@@ -604,8 +683,10 @@ def _assert_not_raw(path: Path, project_root: Path, label: str) -> None:
     raise RegistryError(f"D0 refuses {label} inside immutable dataset payload area: {resolved}")
 
 
-def _safe_snapshot_content_type(content_type: str) -> str:
+def _safe_snapshot_content_type(content_type: str, purpose: str | None = None) -> str:
     normalized = content_type.split(";", 1)[0].strip().lower()
+    if purpose == "DUPLICATE_LIST" and normalized in DUPLICATE_LIST_CONTENT_TYPES:
+        return normalized
     if (
         normalized not in ALLOWED_SNAPSHOT_CONTENT_TYPES
         and not normalized.endswith("+json")
@@ -626,6 +707,8 @@ def _extension_for_content_type(content_type: str) -> str:
         "text/html": ".html",
         "text/plain": ".txt",
         "text/xml": ".xml",
+        "application/csv": ".csv",
+        "text/csv": ".csv",
     }.get(content_type, ".txt")
 
 
@@ -644,7 +727,7 @@ def _fetch_bounded(url: str, max_bytes: int) -> tuple[bytes, str, int, str, dict
         raise RegistryError(f"snapshot URL must be absolute HTTP(S): {url}")
     request = Request(url, headers={"User-Agent": "dermoscopy-dataset-d0/1.0"})
     with urlopen(request, timeout=30) as response:  # noqa: S310 - explicit official URL input
-        content_type = _safe_snapshot_content_type(response.headers.get("Content-Type", ""))
+        content_type = response.headers.get("Content-Type", "")
         declared_length = response.headers.get("Content-Length")
         if declared_length is not None and int(declared_length) > max_bytes:
             raise RegistryError(
@@ -703,7 +786,7 @@ def capture_snapshot(
 
     if SAFE_ID.fullmatch(source_id) is None or SAFE_ID.fullmatch(snapshot_id) is None:
         raise RegistryError("source_id and snapshot_id must match ^[a-z][a-z0-9_]*$")
-    if purpose not in {"SOURCE", "TERMS", "SOURCE_AND_TERMS"}:
+    if purpose not in {"SOURCE", "TERMS", "SOURCE_AND_TERMS", "DUPLICATE_LIST"}:
         raise RegistryError(f"invalid snapshot purpose: {purpose}")
     if not _is_uri(source_url):
         raise RegistryError(f"source_url must be an absolute HTTP(S) URI: {source_url}")
@@ -717,15 +800,15 @@ def capture_snapshot(
 
     if checked_at is None:
         checked_at = _utc_now()
-    if not _is_datetime(checked_at):
-        raise RegistryError("checked_at must be an RFC 3339 date-time with timezone")
+    if not _is_utc_datetime(checked_at):
+        raise RegistryError("checked_at must be an RFC 3339 UTC date-time ending in Z")
 
     if input_file is not None:
         input_file = input_file.resolve()
         _assert_not_raw(input_file, project_root, "snapshot input")
         content = _read_bounded(input_file, max_bytes)
         guessed = mimetypes.guess_type(input_file.name)[0] or ""
-        normalized_type = _safe_snapshot_content_type(content_type or guessed)
+        normalized_type = _safe_snapshot_content_type(content_type or guessed, purpose)
         final_url = source_url
         http_status: int | None = None
         response_headers: dict[str, str] = {}
@@ -734,9 +817,10 @@ def capture_snapshot(
         assert fetch_url is not None
         if fetch_url != source_url:
             raise RegistryError("network snapshot fetch_url must equal the recorded source_url")
-        content, final_url, http_status, normalized_type, response_headers = _fetch_bounded(
+        content, final_url, http_status, response_type, response_headers = _fetch_bounded(
             fetch_url, max_bytes
         )
+        normalized_type = _safe_snapshot_content_type(response_type, purpose)
         retrieval_method = "HTTP_GET"
 
     snapshot_sha = sha256_bytes(content)
@@ -816,6 +900,37 @@ def _git_commit(project_root: Path) -> str:
         return UNKNOWN
 
 
+def _tooling_sha256() -> str:
+    return canonical_sha256({"scripts/source_registry.py": sha256_file(Path(__file__).resolve())})
+
+
+def _archive_existing_freeze(
+    output_root: Path,
+    report_path: Path,
+    hash_path: Path,
+) -> None:
+    """Preserve a mismatching completed freeze before creating an explicit new version."""
+
+    if not report_path.exists():
+        return
+    existing = json.loads(report_path.read_text(encoding="utf-8"))
+    version_id = str(existing.get("output_sha256") or sha256_file(report_path))
+    if re.fullmatch(r"[0-9a-f]{64}", version_id) is None:
+        version_id = sha256_file(report_path)
+    version_root = output_root / "versions" / version_id
+    for source, destination in (
+        (report_path, version_root / report_path.name),
+        (hash_path, version_root / hash_path.name),
+    ):
+        if not source.exists():
+            continue
+        content = source.read_bytes()
+        if destination.exists() and destination.read_bytes() != content:
+            raise RegistryError(f"freeze archive collision: {destination}")
+        if not destination.exists():
+            _atomic_write(destination, content)
+
+
 def freeze_registry(
     registry_path: Path = DEFAULT_REGISTRY,
     schema_path: Path = DEFAULT_SCHEMA,
@@ -824,6 +939,7 @@ def freeze_registry(
     output_root: Path = DEFAULT_SNAPSHOT_ROOT,
     created_at: str | None = None,
     git_commit: str | None = None,
+    force_new_version: bool = False,
 ) -> tuple[str, Mapping[str, Any]]:
     """Validate D0 and write immutable registry hash plus machine-readable evidence."""
 
@@ -841,7 +957,7 @@ def freeze_registry(
     if issues:
         raise RegistryValidationError(issues)
 
-    registry_sha = sha256_file(registry_path)
+    registry_sha = canonical_sha256(registry)
     schema_sha = sha256_file(schema_path)
     source_hashes = {
         source["id"]: sorted(item["sha256"] for item in source["evidence"])
@@ -858,12 +974,12 @@ def freeze_registry(
     signature = {
         "input_content_hash": registry_sha,
         "config_hash": schema_sha,
-        "git_commit": git_commit or _git_commit(project_root),
+        "tooling_hash": _tooling_sha256(),
     }
     if created_at is None:
         created_at = _utc_now()
-    if not _is_datetime(created_at):
-        raise RegistryError("created_at must be an RFC 3339 date-time with timezone")
+    if not _is_utc_datetime(created_at):
+        raise RegistryError("created_at must be an RFC 3339 UTC date-time ending in Z")
     environment = {
         "python": platform.python_version(),
         "external_runtime_dependencies": [],
@@ -878,6 +994,7 @@ def freeze_registry(
         "environment": environment,
         "dependency_checkpoint_sha256": canonical_sha256(environment),
         "signature": signature,
+        "git_commit": git_commit or _git_commit(project_root),
         "source_registry_path": registry_path.relative_to(project_root).as_posix(),
         "source_registry_sha256": registry_sha,
         "schema_path": schema_path.relative_to(project_root).as_posix(),
@@ -894,16 +1011,21 @@ def freeze_registry(
     hash_path = output_root / "source_registry.sha256"
     report_path = output_root / "d0_validation.json"
     hash_content = f"{registry_sha}  {registry_path.relative_to(project_root).as_posix()}\n".encode()
-    if hash_path.exists() and hash_path.read_bytes() != hash_content:
-        raise RegistryError("source registry hash artifact exists with a different input signature")
+    hash_mismatch = hash_path.exists() and hash_path.read_bytes() != hash_content
     if report_path.exists():
         existing = json.loads(report_path.read_text(encoding="utf-8"))
         if existing.get("signature") == signature and existing.get("output_sha256") == logical_output_sha:
+            if hash_mismatch:
+                raise RegistryError("matching validation report has a mismatching registry hash artifact")
             if not hash_path.exists():
                 _atomic_write(hash_path, hash_content)
             return "SKIP", existing
-        raise RegistryError("D0 validation report exists with a different stage signature")
-    if not hash_path.exists():
+        if not force_new_version:
+            raise RegistryError("D0 validation report exists with a different stage signature")
+        _archive_existing_freeze(output_root, report_path, hash_path)
+    elif hash_mismatch and not force_new_version:
+        raise RegistryError("source registry hash artifact exists with a different input signature")
+    if hash_mismatch or not hash_path.exists():
         _atomic_write(hash_path, hash_content)
     _atomic_write(
         report_path,
@@ -939,7 +1061,11 @@ def _build_parser() -> argparse.ArgumentParser:
     snapshot.add_argument("--output-root", type=Path, default=DEFAULT_SNAPSHOT_ROOT)
     snapshot.add_argument("--source-id", required=True)
     snapshot.add_argument("--snapshot-id", required=True)
-    snapshot.add_argument("--purpose", choices=("SOURCE", "TERMS", "SOURCE_AND_TERMS"), required=True)
+    snapshot.add_argument(
+        "--purpose",
+        choices=("SOURCE", "TERMS", "SOURCE_AND_TERMS", "DUPLICATE_LIST"),
+        required=True,
+    )
     input_group = snapshot.add_mutually_exclusive_group(required=True)
     input_group.add_argument("--url")
     input_group.add_argument("--input-file", type=Path)
@@ -955,6 +1081,7 @@ def _build_parser() -> argparse.ArgumentParser:
     freeze.add_argument("--output-root", type=Path, default=DEFAULT_SNAPSHOT_ROOT)
     freeze.add_argument("--created-at")
     freeze.add_argument("--git-commit")
+    freeze.add_argument("--force-new-version", action="store_true")
     return parser
 
 
@@ -1027,6 +1154,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 output_root=args.output_root,
                 created_at=args.created_at,
                 git_commit=args.git_commit,
+                force_new_version=args.force_new_version,
             )
             print(
                 json.dumps(
